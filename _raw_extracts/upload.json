@@ -1,0 +1,353 @@
+{
+  "id": "ii0EGyOZVrJF4Z73",
+  "name": "bonificaciones.upload(filename,data,path)",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "83873e83-a273-4f92-8bb7-205fa0496af0",
+      "name": "upload",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        -240,
+        -80
+      ],
+      "onError": null,
+      "parameters": {
+        "name": "={{ $('exec').item.json.filename }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $(\"common.resolve-path\").item.json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "credentials": [
+        "googleDriveOAuth2Api"
+      ]
+    },
+    {
+      "id": "b317e6f0-8a69-4668-9417-58df91acffc4",
+      "name": "base64 decode",
+      "type": "n8n-nodes-base.convertToFile",
+      "position": [
+        -688,
+        16
+      ],
+      "onError": null,
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "data",
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "ddd4c881-e350-40e6-9732-0c459abe5f45",
+      "name": "exec",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -1584,
+        16
+      ],
+      "onError": null,
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "credentials": []
+    },
+    {
+      "id": "2daf42ff-30bb-4440-9b70-5879cf599e11",
+      "name": "search file",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        -1136,
+        16
+      ],
+      "onError": null,
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ $('exec').item.json.filename }}",
+        "limit": 1,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "<DRIVE_EVIDENCE_ROOT>",
+            "mode": "id"
+          },
+          "whatToSearch": "files"
+        },
+        "options": {
+          "fields": [
+            "id",
+            "webViewLink",
+            "name"
+          ]
+        }
+      },
+      "credentials": [
+        "googleDriveOAuth2Api"
+      ]
+    },
+    {
+      "id": "8d86bff2-3ff0-4290-991f-a1699f81f803",
+      "name": "set-upload-data",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -912,
+        16
+      ],
+      "onError": null,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "99c4b3f6-aaa3-46c5-b928-d9de57d1fa9e",
+              "name": "data",
+              "value": "={{ $('exec').item.json.data }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "aa9f339e-c9dd-4d3c-865b-6bc77d2667c1",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -464,
+        16
+      ],
+      "onError": null,
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('search file').item.json }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "empty",
+                      "singleValue": true
+                    },
+                    "id": "a3d5cf3b-1edb-4933-b14b-ae12346604de"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "upload"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "715d2558-53ba-4475-9b4b-8d05d25a6112",
+                    "leftValue": "={{ $('search file').item.json }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "update"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "b27cbb82-1083-4665-89f5-1605079b1800",
+      "name": "update",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        -240,
+        128
+      ],
+      "onError": null,
+      "parameters": {
+        "operation": "update",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('search file').item.json.id }}",
+          "mode": "id"
+        },
+        "changeFileContent": true,
+        "newUpdatedFileName": "={{ $('search file').item.json.name }}",
+        "options": {
+          "trashed": false,
+          "fields": [
+            "id",
+            "webViewLink"
+          ]
+        }
+      },
+      "credentials": [
+        "googleDriveOAuth2Api"
+      ]
+    },
+    {
+      "id": "b9ad6d75-a597-4715-b644-bb3e18615c2d",
+      "name": "common.resolve-path",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "position": [
+        -1360,
+        16
+      ],
+      "onError": null,
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "55Xpc6YXlU5I0699",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/55Xpc6YXlU5I0699",
+          "cachedResultName": "Producción — lib.resolve-path-google-drive"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "path": "={{ $(\"exec\").item.json.path }}",
+            "id": "<DRIVE_EVIDENCE_ROOT>"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "credentials": []
+    }
+  ],
+  "connections": {
+    "base64 decode": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "exec": {
+      "main": [
+        [
+          {
+            "node": "common.resolve-path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search file": {
+      "main": [
+        [
+          {
+            "node": "set-upload-data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set-upload-data": {
+      "main": [
+        [
+          {
+            "node": "base64 decode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "upload",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "common.resolve-path": {
+      "main": [
+        [
+          {
+            "node": "search file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

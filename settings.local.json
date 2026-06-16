@@ -1,0 +1,41 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git clone:*)",
+      "WebFetch(domain:github.com)",
+      "Bash(python3 -c ':*)",
+      "mcp__n8n-mcp__tools_documentation",
+      "mcp__n8n-mcp__search_nodes",
+      "mcp__n8n-mcp__get_node",
+      "mcp__n8n-mcp__validate_node",
+      "mcp__n8n-mcp__validate_workflow",
+      "mcp__n8n-mcp__n8n_get_workflow",
+      "mcp__n8n-mcp__n8n_list_workflows",
+      "mcp__n8n-mcp__n8n_validate_workflow",
+      "mcp__n8n-mcp__n8n_health_check",
+      "mcp__n8n-mcp__n8n_executions",
+      "mcp__n8n-mcp__n8n_workflow_versions",
+      "mcp__n8n-cloud__tools_documentation",
+      "mcp__n8n-cloud__search_nodes",
+      "mcp__n8n-cloud__get_node",
+      "mcp__n8n-cloud__validate_node",
+      "mcp__n8n-cloud__validate_workflow",
+      "mcp__n8n-cloud__n8n_get_workflow",
+      "mcp__n8n-cloud__n8n_list_workflows",
+      "mcp__n8n-cloud__n8n_validate_workflow",
+      "mcp__n8n-cloud__n8n_health_check",
+      "mcp__n8n-cloud__n8n_executions",
+      "mcp__n8n-cloud__n8n_workflow_versions"
+    ],
+    "additionalDirectories": [
+      "/home/joan-badia/.claude"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "chrome-devtools",
+    "n8n-mcp",
+    "n8n-cloud",
+    "context7",
+    "memory"
+  ]
+}

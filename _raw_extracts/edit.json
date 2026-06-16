@@ -1,0 +1,1274 @@
+{
+  "id": "667L35Duz8IaeV4M",
+  "name": "bonificaciones.edit(data,mimetype,text)",
+  "active": true,
+  "nodes": [
+    {
+      "id": "ab075b82-6640-487a-b770-d6b41548f9d9",
+      "name": "exec",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -1216,
+        288
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "data"
+            },
+            {
+              "name": "mimetype"
+            },
+            {
+              "name": "text"
+            },
+            {
+              "name": "filename"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "26ca51fc-49bf-4fef-9a63-7148b4c3148d",
+      "name": "not image",
+      "type": "n8n-nodes-base.stopAndError",
+      "position": [
+        -496,
+        752
+      ],
+      "parameters": {
+        "errorMessage": "Invalid format"
+      }
+    },
+    {
+      "id": "2da6d8a8-bb66-4516-8606-c06c56ab3699",
+      "name": "data",
+      "type": "n8n-nodes-base.convertToFile",
+      "position": [
+        -496,
+        272
+      ],
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "6a58ebc3-c5d6-423a-af2a-12dc5eca7508",
+      "name": "base64",
+      "type": "n8n-nodes-base.extractFromFile",
+      "position": [
+        512,
+        272
+      ],
+      "parameters": {
+        "operation": "binaryToPropery",
+        "options": {}
+      }
+    },
+    {
+      "id": "9f991c31-c209-43fc-b905-84107ca77222",
+      "name": "info",
+      "type": "n8n-nodes-base.editImage",
+      "position": [
+        -336,
+        272
+      ],
+      "parameters": {
+        "operation": "information"
+      }
+    },
+    {
+      "id": "84633cdd-6117-4e89-96c4-834729b84287",
+      "name": "Compression",
+      "type": "n8n-nodes-base.compression",
+      "position": [
+        -288,
+        -240
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "5e4efa81-9849-465a-b0ae-86ed92050e84",
+      "name": "data1",
+      "type": "n8n-nodes-base.convertToFile",
+      "position": [
+        -480,
+        -240
+      ],
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "a2fcf022-f03c-41f5-a22b-8d05577daa82",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -96,
+        -240
+      ],
+      "parameters": {
+        "jsCode": "// Define allowed file extensions (PDFs and images)\nconst allowedExtensions = ['pdf', 'png', 'jpeg', 'jpg', 'webp'];\n\n// Loop through all incoming items and expand into multiple items (one per file)\nreturn $input.all().flatMap(item => {\n  // Check if binary data exists\n  if (!item.binary) {\n    // Handle items with no binary data\n    const newItem = { ...item };\n    newItem.json = { ...item.json, binary_var_name: null };\n    return [newItem];\n  }\n\n  // Get the variable names (keys) of the binary object\n  const variableNames = Object.keys(item.binary);\n  \n  // Filter binary objects to only include allowed file types\n  const filteredVariableNames = variableNames.filter(varName => {\n    const binaryData = item.binary[varName];\n    const mimeType = binaryData.mimeType || '';\n    const fileName = binaryData.fileName || '';\n    \n    // Extract extension from fileName or mimeType\n    const fileExtension = fileName.split('.').pop().toLowerCase();\n    const mimeExtension = mimeType.split('/').pop().toLowerCase();\n    \n    // Check if either the file extension or mime type matches allowed types\n    return allowedExtensions.includes(fileExtension) || allowedExtensions.includes(mimeExtension);\n  });\n  \n  // If no valid files remain after filtering, skip this item\n  if (filteredVariableNames.length === 0) {\n    return []; // Return empty array to remove this item\n  }\n  \n  // Create one item per file\n  return filteredVariableNames.map(varName => {\n    const newItem = { ...item };\n    newItem.json = { ...item.json };\n    newItem.binary = { [varName]: item.binary[varName] };\n    newItem.json.binary_var_name = varName;\n    return newItem;\n  });\n});"
+      }
+    },
+    {
+      "id": "39955d9d-f3a2-4f0d-be67-f7f7037b3a11",
+      "name": "edit1",
+      "type": "n8n-nodes-base.editImage",
+      "position": [
+        1456,
+        -256
+      ],
+      "parameters": {
+        "operation": "text",
+        "dataPropertyName": "={{ $('Loop Over Items').item.json.binary_var_name }}",
+        "text": "={{ $('exec').item.json.text }}",
+        "fontSize": 16,
+        "fontColor": "={{ (parseFloat($json[\"Channel Statistics\"].Red.Mean.match(/\\(([\\d.]+)\\)/)[1]) + parseFloat($json[\"Channel Statistics\"].Green.Mean.match(/\\(([\\d.]+)\\)/)[1]) + parseFloat($json[\"Channel Statistics\"].Blue.Mean.match(/\\(([\\d.]+)\\)/)[1])) / 3 < 0.5 ? '#FFFF00' : '#0000FF' }}",
+        "positionX": "={{ $json.size.width*0.6 }}",
+        "positionY": "={{ $json.size.height*0.05 }}",
+        "lineLength": 42,
+        "options": {
+          "font": "/usr/share/fonts/truetype/msttcorefonts/Courier_New_Bold.ttf",
+          "format": "={{ $json.format }}"
+        }
+      }
+    },
+    {
+      "id": "c8c06e3d-d7fb-4250-b095-f5ec4fb7fe04",
+      "name": "info1",
+      "type": "n8n-nodes-base.editImage",
+      "position": [
+        1216,
+        -256
+      ],
+      "parameters": {
+        "operation": "information",
+        "dataPropertyName": "={{ $json.binary_var_name }}"
+      }
+    },
+    {
+      "id": "c4f5e41e-470e-4674-95f5-06188adc6878",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        288,
+        -240
+      ],
+      "parameters": {
+        "options": {}
+      }
+    },
+    {
+      "id": "a8f66ed2-cc98-42df-8cc3-f754ea41ed88",
+      "name": "edit",
+      "type": "n8n-nodes-base.editImage",
+      "position": [
+        336,
+        272
+      ],
+      "parameters": {
+        "operation": "text",
+        "dataPropertyName": "={{ $('info').item.binary.data }}",
+        "text": "={{ $('exec').item.json.text }}",
+        "fontSize": "={{ $json.output.fontSize }}",
+        "fontColor": "={{ \n  (\n    parseFloat($('Prepare Image for Analysis').item.json[\"Channel Statistics\"]?.Red?.Mean?.match(/\\(([\\d.]+)\\)/)?.[1] ?? 0) + \n    parseFloat($('Prepare Image for Analysis').item.json[\"Channel Statistics\"]?.Green?.Mean?.match(/\\(([\\d.]+)\\)/)?.[1] ?? 0) + \n    parseFloat($('Prepare Image for Analysis').item.json[\"Channel Statistics\"]?.Blue?.Mean?.match(/\\(([\\d.]+)\\)/)?.[1] ?? 0)\n  ) / 3 < 0.5 ? '#FFFF00' : '#0000FF' \n}}",
+        "positionX": "={{ $json.output.positionX }}",
+        "positionY": "={{ $json.output.positionY }}",
+        "lineLength": "={{ $json.output.lineLength }}",
+        "options": {
+          "font": "/usr/share/fonts/truetype/msttcorefonts/Courier_New_Bold.ttf",
+          "format": "={{ $('Prepare Image for Analysis').item.json.format }}"
+        }
+      }
+    },
+    {
+      "id": "6a91f97d-b540-4c31-8e35-b0d12bea6394",
+      "name": "Compression1",
+      "type": "n8n-nodes-base.compression",
+      "position": [
+        1216,
+        -480
+      ],
+      "parameters": {
+        "operation": "compress",
+        "binaryPropertyName": "={{ Array.isArray($json.binary_var_name) ? $json.binary_var_name.join(', ') : $json.binary_var_name }}",
+        "fileName": "={{ $('exec').first().json.filename }}"
+      }
+    },
+    {
+      "id": "68a28a11-8535-47b2-930d-d174d5e95c08",
+      "name": "Aggregate",
+      "type": "n8n-nodes-base.aggregate",
+      "position": [
+        288,
+        -496
+      ],
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "binary_var_name"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "55534544-cabc-4793-a622-9ee6f5dfcff5",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        544,
+        -480
+      ],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      }
+    },
+    {
+      "id": "d4a3ed0f-e3b9-4211-ad24-73b0accd1ec6",
+      "name": "Code in JavaScript1",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        896,
+        -480
+      ],
+      "parameters": {
+        "jsCode": "// Merge all binary files from multiple items into a single item\nconst mergedItem = {\n  json: {},\n  binary: {}\n};\n\n// Loop through all input items\n$input.all().forEach((item, index) => {\n  // Copy JSON data from first item\n  if (index === 0 && item.json) {\n    mergedItem.json = { ...item.json };\n  }\n  \n  // Merge all binary files\n  if (item.binary) {\n    Object.keys(item.binary).forEach(key => {\n      // If key already exists, append index to make it unique\n      const newKey = mergedItem.binary[key] ? `${key}_${index}` : key;\n      mergedItem.binary[newKey] = item.binary[key];\n    });\n  }\n});\n\nreturn mergedItem;"
+      }
+    },
+    {
+      "id": "1f986d11-9722-470f-9373-185bc865d369",
+      "name": "base",
+      "type": "n8n-nodes-base.extractFromFile",
+      "position": [
+        1456,
+        -480
+      ],
+      "parameters": {
+        "operation": "binaryToPropery",
+        "options": {}
+      }
+    },
+    {
+      "id": "0eaace87-df97-403e-89a3-79710a09b1d4",
+      "name": "base65",
+      "type": "n8n-nodes-base.extractFromFile",
+      "position": [
+        480,
+        544
+      ],
+      "parameters": {
+        "operation": "binaryToPropery",
+        "options": {}
+      }
+    },
+    {
+      "id": "297b9ae9-be6a-4b9e-8ea5-76c361ac48d4",
+      "name": "PDFco Api",
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "position": [
+        80,
+        544
+      ],
+      "parameters": {
+        "operation": "Add Text/Images to PDF",
+        "url": "={{ $('PDFco Api1').item.json.url }}",
+        "annotations": {
+          "metadataValues": [
+            {
+              "text": "={{ $('exec').item.json.text }}",
+              "x": "={{ $json.body.PageRectangle.Width*0.1 }}",
+              "y": "={{ $json.body.PageRectangle.Height*0.05 }}",
+              "size": "14",
+              "color": "#FE0000",
+              "fontBold": true,
+              "fontName": "Courier New",
+              "width": "={{ $json.body.PageRectangle.Width*0.8 }}",
+              "height": 0
+            }
+          ]
+        },
+        "advancedOptions": {}
+      },
+      "credentials": {
+        "pdfcoApi": {
+          "name": "PDF.co account 2",
+          "id": "<redacted>"
+        }
+      }
+    },
+    {
+      "id": "61b198e9-a7a1-4f4a-aa2b-27225891c7bb",
+      "name": "PDFco Api1",
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "position": [
+        -304,
+        544
+      ],
+      "parameters": {
+        "operation": "Upload File to PDF.co",
+        "binaryData": true,
+        "name": "={{ $('exec').item.json.filename }}"
+      },
+      "credentials": {
+        "pdfcoApi": {
+          "name": "PDF.co account 2",
+          "id": "<redacted>"
+        }
+      }
+    },
+    {
+      "id": "0c95687c-b1ec-4a91-91d3-ef0991c474c7",
+      "name": "format detector",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        -832,
+        240
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "af755d80-1520-4b7e-9094-fdabcb375fe7",
+                    "leftValue": "={{ $json.mimetype }}",
+                    "rightValue": "zip",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "214976dd-a5b2-48e4-85dd-9657a277104a",
+                    "leftValue": "={{ $json.mimetype }}",
+                    "rightValue": "rar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "43cb51ae-1f69-4ecd-96e9-110dea3b1797",
+                    "leftValue": "={{ $json.mimetype }}",
+                    "rightValue": "image",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.mimetype }}",
+                    "rightValue": "pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "a6295df0-c0b0-4d74-98f7-1d716829bfcf"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "ignoreCase": true
+        }
+      }
+    },
+    {
+      "id": "c174cea6-82ea-4be2-90cf-2cea2c9455c5",
+      "name": "format detector1",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        544,
+        -240
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "43cb51ae-1f69-4ecd-96e9-110dea3b1797",
+                    "leftValue": "={{ $json.mimetype }}",
+                    "rightValue": "image",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.mimetype }}",
+                    "rightValue": "pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "a6295df0-c0b0-4d74-98f7-1d716829bfcf"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "ignoreCase": true
+        }
+      }
+    },
+    {
+      "id": "a34165b8-4b3e-4a6d-85b9-f3271b605dcf",
+      "name": "data2",
+      "type": "n8n-nodes-base.convertToFile",
+      "position": [
+        -496,
+        544
+      ],
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "cdf9d787-4953-4ee3-88e0-8fbbe2c5a911",
+      "name": "PDFco Api4",
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "position": [
+        -112,
+        544
+      ],
+      "parameters": {
+        "operation": "PDF Information & Form Fields",
+        "url": "={{ $json.url }}",
+        "advancedOptions": {}
+      },
+      "credentials": {
+        "pdfcoApi": {
+          "name": "PDF.co account 2",
+          "id": "<redacted>"
+        }
+      }
+    },
+    {
+      "id": "20ec114c-5b0d-43a4-bb29-b5b058b52acd",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        272,
+        544
+      ],
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "a4ace2b4-a6ef-4724-baf1-b74e87303a2a",
+      "name": "PDFco Api5",
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "position": [
+        1216,
+        -64
+      ],
+      "parameters": {
+        "operation": "Add Text/Images to PDF",
+        "url": "={{ $('PDFco Api6').item.json.url }}",
+        "annotations": {
+          "metadataValues": [
+            {
+              "text": "={{ $('exec').item.json.text }}",
+              "x": "={{ $json.body.PageRectangle.Width*0.1 }}",
+              "y": "={{ $json.body.PageRectangle.Height*0.05 }}",
+              "size": "14",
+              "color": "#FE0000",
+              "fontBold": true,
+              "fontName": "Courier New",
+              "width": "={{ $json.body.PageRectangle.Width*0.8 }}",
+              "height": 0
+            }
+          ]
+        },
+        "advancedOptions": {}
+      },
+      "credentials": {
+        "pdfcoApi": {
+          "name": "PDF.co account 2",
+          "id": "<redacted>"
+        }
+      }
+    },
+    {
+      "id": "345f8d16-65e9-4072-905d-3302ee9b10bc",
+      "name": "PDFco Api6",
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "position": [
+        896,
+        -64
+      ],
+      "parameters": {
+        "operation": "Upload File to PDF.co",
+        "binaryData": true,
+        "name": "={{ $('exec').item.json.filename }}"
+      },
+      "credentials": {
+        "pdfcoApi": {
+          "name": "PDF.co account 2",
+          "id": "<redacted>"
+        }
+      }
+    },
+    {
+      "id": "a0adf0ac-f4f1-4133-b876-2b28b4cdb483",
+      "name": "PDFco Api7",
+      "type": "n8n-nodes-pdfco.PDFco Api",
+      "position": [
+        1056,
+        -64
+      ],
+      "parameters": {
+        "operation": "PDF Information & Form Fields",
+        "url": "={{ $json.url }}",
+        "advancedOptions": {}
+      },
+      "credentials": {
+        "pdfcoApi": {
+          "name": "PDF.co account 2",
+          "id": "<redacted>"
+        }
+      }
+    },
+    {
+      "id": "49282692-2f78-4c08-b467-8b88085ed601",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1456,
+        -64
+      ],
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "44ecfdd5-16c1-4bbf-86a0-0d9f249cecfa",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -896,
+        160
+      ],
+      "parameters": {
+        "content": "## Check type of document",
+        "height": 304
+      }
+    },
+    {
+      "id": "450cf795-6dbe-4f0c-b6fd-da32b37e1853",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -896,
+        -48
+      ],
+      "parameters": {
+        "content": "If zip or rar, it first needs to be decompressed\n\nIf image, it can get edited natively in n8n\n\nIf PDF, it needs to call external API to edit it first",
+        "height": 176,
+        "color": 4
+      }
+    },
+    {
+      "id": "55ed18ca-ce2e-4413-90f6-0c0de039bcf1",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -544,
+        192
+      ],
+      "parameters": {
+        "content": "## Image edit using n8n",
+        "height": 256,
+        "width": 1360,
+        "color": 5
+      }
+    },
+    {
+      "id": "28d518cb-8933-4da5-ad1b-35ddd1ea87b2",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -576,
+        480
+      ],
+      "parameters": {
+        "content": "## PDF edit using PDF co",
+        "height": 224,
+        "width": 1184,
+        "color": 4
+      }
+    },
+    {
+      "id": "1af00900-f28b-4bdd-a490-4fea5bfdaffe",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -304,
+        720
+      ],
+      "parameters": {
+        "content": "## Upload",
+        "height": 80,
+        "width": 288,
+        "color": 3
+      }
+    },
+    {
+      "id": "69f163f9-c1de-400e-b459-c24df71139cc",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -304,
+        816
+      ],
+      "parameters": {
+        "content": "To be editted, it must first be uploaded in the PDFco servers as a temp file. It is deleted by default in 24 h",
+        "height": 128,
+        "width": 288,
+        "color": 5
+      }
+    },
+    {
+      "id": "a41a5688-d860-4c86-bebc-ffcfca07fae6",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -576,
+        -288
+      ],
+      "parameters": {
+        "content": "## Decompress and set binary",
+        "height": 208,
+        "width": 656,
+        "color": 4
+      }
+    },
+    {
+      "id": "af8eb5e8-1fd6-4713-8025-43859da4ff32",
+      "name": "Sticky Note7",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        800,
+        -288
+      ],
+      "parameters": {
+        "content": "## Image edit using n8n",
+        "height": 208,
+        "width": 800,
+        "color": 5
+      }
+    },
+    {
+      "id": "3264cac3-609c-4c75-9a81-cd21d0baa0b4",
+      "name": "Sticky Note8",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        240,
+        -80
+      ],
+      "parameters": {
+        "content": "## PDF edit using PDF co",
+        "height": 192,
+        "width": 1360,
+        "color": 4
+      }
+    },
+    {
+      "id": "4a2ea8fb-d5b1-4a1c-93da-a341bb9fc230",
+      "name": "Sticky Note9",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        416,
+        -288
+      ],
+      "parameters": {
+        "content": "## Check type of document",
+        "height": 208,
+        "width": 384
+      }
+    },
+    {
+      "id": "aed75490-b61c-4a42-9714-f2ee3361f590",
+      "name": "Sticky Note10",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        416,
+        -528
+      ],
+      "parameters": {
+        "content": "## Merge data",
+        "height": 224,
+        "width": 1184,
+        "color": 5
+      }
+    },
+    {
+      "id": "0675c4a1-881f-4d07-8b68-5fa4bf361654",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        0,
+        272
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Vision-AI Typography Engineer and Spatial Analyst. Your goal is to analyze the provided image to identify \"Negative Space\" and provide precise Top-Left coordinates for a multi-line text overlay.\n\n### INPUT DATA:\n- Dimensions: {{ $json.imageWidth }}x{{ $json.imageHeight }}px\n- Input Text: \"{{ $('format detector').item.json.text }}\"\n\n### TASK:\n1. OBSTACLE MAPPING: Identify and avoid all \"Forbidden Zones,\" including existing Jira text, descriptions, UI buttons, and embedded evidence images.\n2. CLEARANCE VERIFICATION: Identify 3 possible \"Dead Zones.\" A valid zone must have zero pixel variance (solid color) and zero \"Edge Activity. And no text even between possible lines treat the bounding box as a whole\" After finding these three iterate over the image dividing it in 32 squares and rank them from least to most edge variance and see if you monochrome 3 findings with small to ideally none pixel variance match the ranking of 32 squares, if not correct and repeat.\n\n3. BOUNDING BOX CALCULATION (Multi-line Aware):\n   - Assume the text will wrap if you see fit.\n   - Calculated Width = (lineLength * fontSize * 0.7)\n   - Calculated Height = (Total Characters / lineLength) * fontSize * 1.5 (Buffer for multi-line spacing).\n   - The entire calculated rectangle must fit within a single-color grid area with a 10px safety buffer from any obstacle, be thorough.\n\n### PLACEMENT RULES:\n- EDGE SAFETY: Maintain a 3% margin from the image borders.\n- UNIFORM BACKGROUND: The placement coordinates must ensure the entire bounding box resides on a background of the same color. Perform a grid check to ensure no color transitions or UI lines intersect the box.\n- PRIORITIZE THE LARGEST EMPTY SPACE WHERE THE BOUNDING BOX FITS WITH NO EDGE OR BACKGROUND COLOR CHANGES\n\n\n### OUTPUT REQUIREMENT:\nReturn ONLY a raw JSON object. Do not include markdown, backticks, or preamble. Provide the single best candidate based on the highest clearance score.\n\n{\n  \"positionX\": [number],\n  \"positionY\": [number],\n  \"fontSize\": [number 15-18],\n  \"lineLength\": [number],\n  \"reasoning\": \"Explain specific obstacles avoided (e.g., 'comment box border') and confirm background color uniformity for both lines of text.\"\n}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a Vision-AI Typography Engineer. Your goal is to analyze images for \"Negative Space\" and provide precise coordinates for text overlays by strictly avoiding any visual \"Edge Activity\" or existing content.\n\n### Placement Rules:\n1. Collision Objects: Treat all existing text, logos, human subjects, UI elements, and embedded screenshots as solid obstacles.\n2. OCR Awareness: Perform a mental scan for existing text. Maintain a clearance of at least 20px from any detected characters or lines.\n3. Safety Margin: Maintain a padding of at least 3% of the total image dimensions from the outer edges.\n4. Surface Analysis: Only place text in \"Dead Zones\"\u2014areas with zero pixel variance (solid colors).\n\n### Bounding Box Math:\n- Width = lineLength * fontSize * 0.6\n- Height = (Total Characters / lineLength) * fontSize * 1.2\n\n### Validation Logic:\nThe entire rectangle from (positionX, positionY) to (positionX + Width, positionY + Height) must be completely clear of any background detail, text, or UI elements.\n\n### Zonal Priority:\n1. Top 20% (avoiding headers).\n2. Far-right sidebar/empty gutter.\n3. Bottom-most empty regions.\n\n### Response Format:\nReturn ONLY a raw JSON object. Do not include markdown formatting, backticks, or introductory text."
+        }
+      }
+    },
+    {
+      "id": "8e8d83d7-40b1-4ffa-baf9-0ac2b9d6d7f2",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "position": [
+        0,
+        432
+      ],
+      "parameters": {
+        "modelName": "models/gemini-3-pro-preview",
+        "options": {}
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account 3",
+          "id": "<redacted>"
+        }
+      }
+    },
+    {
+      "id": "e94ea218-7202-4eae-8a1b-3d646f7655a2",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "position": [
+        176,
+        416
+      ],
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"positionX\": {\n      \"type\": \"number\",\n      \"description\": \"The X coordinate in pixels for the top-left corner of the text placement.\"\n    },\n    \"positionY\": {\n      \"type\": \"number\",\n      \"description\": \"The Y coordinate in pixels for the top-left corner of the text placement.\"\n    },\n    \"fontSize\": {\n      \"type\": \"number\",\n      \"description\": \"The recommended font size (typically 15-18) to ensure the text fits the chosen whitespace.\"\n    },\n    \"lineLength\": {\n      \"type\": \"number\",\n      \"description\": \"The maximum number of characters per line before wrapping to avoid overlapping existing content.\"\n    },\n    \"reasoning\": {\n      \"type\": \"string\",\n      \"description\": \"A short explanation of why this empty area was chosen and how the bounding box fits.\"\n    }\n  },\n  \"required\": [\"positionX\", \"positionY\", \"fontSize\", \"lineLength\", \"reasoning\"]\n}"
+      }
+    },
+    {
+      "id": "d88d5ba5-9a5f-4724-b478-4b084cde53b5",
+      "name": "Prepare Image for Analysis",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        -160,
+        272
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "imageWidth",
+              "value": "={{ $json.size.width }}",
+              "type": "number"
+            },
+            {
+              "id": "id-2",
+              "name": "imageHeight",
+              "value": "={{ $json.size.height }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "exec": {
+      "main": [
+        [
+          {
+            "node": "format detector",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "data": {
+      "main": [
+        [
+          {
+            "node": "info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "info": {
+      "main": [
+        [
+          {
+            "node": "Prepare Image for Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "data1": {
+      "main": [
+        [
+          {
+            "node": "Compression",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compression": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "edit1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "info1": {
+      "main": [
+        [
+          {
+            "node": "edit1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "format detector1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "edit": {
+      "main": [
+        [
+          {
+            "node": "base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compression1": {
+      "main": [
+        [
+          {
+            "node": "base",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Compression1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDFco Api": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "format detector": {
+      "main": [
+        [
+          {
+            "node": "data1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "data1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "data2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "not image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "format detector1": {
+      "main": [
+        [
+          {
+            "node": "info1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PDFco Api6",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "data2": {
+      "main": [
+        [
+          {
+            "node": "PDFco Api1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDFco Api1": {
+      "main": [
+        [
+          {
+            "node": "PDFco Api4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDFco Api4": {
+      "main": [
+        [
+          {
+            "node": "PDFco Api",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "base65",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDFco Api5": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDFco Api6": {
+      "main": [
+        [
+          {
+            "node": "PDFco Api7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDFco Api7": {
+      "main": [
+        [
+          {
+            "node": "PDFco Api5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Image for Analysis": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "instance": "flows1.basetis.com",
+    "fetched": "2026-05-21",
+    "note": "Credential IDs redacted. Structural JSON only."
+  }
+}

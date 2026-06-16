@@ -1,0 +1,58 @@
+{
+  "id": "dEe9FPmtr7kuK2Al",
+  "name": "bonificaciones.end_process(user,attachments)",
+  "active": false,
+  "isArchived": true,
+  "createdAt": "2025-11-16T15:15:03.743Z",
+  "updatedAt": "2025-11-16T15:17:02.000Z",
+  "versionId": "e716d7cd-b6c6-449e-a32f-161338d83812",
+  "versionCounter": 4,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "c6b2d7d0-357a-4318-a69e-240519dd54c5",
+      "name": "notify-invalid",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [-80, 128],
+      "disabled": true,
+      "executeOnce": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "fSiqhTVfG7VmxglY",
+          "name": "Gmail automation@basetis.example"
+        }
+      },
+      "parameters": {
+        "sendTo": "={{ $json.user.work_email }}",
+        "subject": "=⚠️ Acció requerida: Corregir evidència de bonificació ({{ $json.month }} {{ $json.year }})",
+        "message": "=Hola {{ $json.user.display_name }},<br>\n\n<p>El nostre sistema automàtic de revisió ha detectat un problema amb un dels fitxers que vas adjuntar per a les bonificacions d'I+D+i.</p>\n\n<b>Què cal revisar?</b><br>\n<p>Full d'hores del mes: {{ $json.month }} {{ $json.year }}<br>\nNom del fitxer: {{ $json.attachment.name }}</p>\n\n<b>Motiu de l'error:</b><br>\n<p></p>\n\n<b>Què has de fer?</b><br>\n<ol>\n<li>Accedeix al teu full d'hores d{{ ['a', 'o'].includes($json.month[0]) ? \"'\" : \"e \" }}{{ $json.month }}, a la pestanya \"Bonificació\".</li>\n<li>Substitueix el fitxer {{ $json.attachment.name }} per una captura de pantalla en format imatge.</li>\n<li>Assegura't que en aquesta nova imatge es pugui veure el teu nom, el nom del projecte i la data.</li>\n</ol>\n\nGràcies per la teva col·laboració!",
+        "options": {
+          "appendAttribution": false,
+          "bccList": "revisor@basetis.example",
+          "senderName": "Bonificació",
+          "replyTo": "revisor@basetis.example, responsable2@basetis.example"
+        }
+      }
+    }
+  ],
+  "connections": {},
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "tags": [],
+  "shared": [
+    {
+      "role": "workflow:owner",
+      "workflowId": "dEe9FPmtr7kuK2Al",
+      "projectId": "pMfqqRQs2QVtKEiA",
+      "project": {
+        "id": "pMfqqRQs2QVtKEiA",
+        "name": "Producción",
+        "type": "team"
+      }
+    }
+  ]
+}

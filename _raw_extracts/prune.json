@@ -1,0 +1,314 @@
+{
+  "id": "W8zTS92PbN0ToY84",
+  "name": "bonificaciones.prune",
+  "active": false,
+  "isArchived": false,
+  "createdAt": "2025-11-13T09:59:21.975Z",
+  "updatedAt": "2026-01-15T08:50:28.000Z",
+  "versionId": "7611688c-e675-4993-bbc8-d7ab32194043",
+  "versionCounter": 7,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "9d396b92-ba08-4f88-9a52-6e1ddf793c72",
+      "name": "cron",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-656, -256],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "weeks" }]
+        }
+      }
+    },
+    {
+      "id": "35703c48-32ed-4b16-a46d-c3b04c6f4f87",
+      "name": "bonificaciones-sheet",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [-432, -352],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "y14Im4Tayi11nMF4",
+          "mode": "list",
+          "cachedResultName": "com.drive.google.identifiers"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "reference_name",
+              "keyValue": "sheet.bonificaciones.evidencias"
+            }
+          ]
+        },
+        "limit": 1
+      }
+    },
+    {
+      "id": "0184da07-2d1c-46f3-840a-828ae2b9f879",
+      "name": "root-dir",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [-432, -160],
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "y14Im4Tayi11nMF4",
+          "mode": "list",
+          "cachedResultName": "com.drive.google.identifiers"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "reference_name",
+              "keyValue": "dir.bonificaciones.evidencias"
+            }
+          ]
+        },
+        "limit": 1
+      }
+    },
+    {
+      "id": "4f5ddaf4-2a45-4d4a-8182-85ca824fe4fc",
+      "name": "get-sheet-rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [-208, -352],
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('bonificaciones-sheet').item.json.identifier }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "Qw7YEXqXjNutXTEQ",
+          "name": "Google Sheets automation@basetis.example"
+        }
+      }
+    },
+    {
+      "id": "17d1220f-ce29-4890-bb08-23514a092d71",
+      "name": "list-files",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [-208, -160],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "rhsHAViYSE75HI7i",
+          "mode": "list",
+          "cachedResultName": "Producción — lib.list-google-drive"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "{{ $json.identifier }}"
+          },
+          "matchingColumns": ["id"],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {}
+      }
+    },
+    {
+      "id": "84eda84f-2295-4a0d-98a7-6d7c353fec9f",
+      "name": "sheet-file-ids",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [16, -352],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6bc30565-b366-40c0-8c33-73c34202c278",
+              "name": "id",
+              "value": "={{ $json['Enlace fichero (Drive)'].split('/').at(-2) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0626c9eb-809b-42a9-8a7e-711da9b54da0",
+      "name": "split",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [16, -160],
+      "parameters": {
+        "fieldToSplitOut": "id",
+        "options": {}
+      }
+    },
+    {
+      "id": "f4422c05-e7f4-4a63-b109-0152a46c7430",
+      "name": "sheet-aggregate",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [240, -352],
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "id",
+              "renameField": true,
+              "outputFieldName": "sheet_ids"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "79d8190b-9d67-4cf8-b09e-918c0d3ad727",
+      "name": "drive-aggregate",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [240, -160],
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "id",
+              "renameField": true,
+              "outputFieldName": "drive_ids"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "96f0d9fd-5593-4ac5-96a6-15a72ca4abf0",
+      "name": "merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [464, -256],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      }
+    },
+    {
+      "id": "641e4d55-90c5-49be-84cd-b10ce0d0adb0",
+      "name": "filter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [688, -256],
+      "parameters": {
+        "language": "python",
+        "pythonCode": "sheet_ids = _input.first().json.sheet_ids\ndrive_ids = _input.first().json.drive_ids\nfor sheet_id in sheet_ids:\n  if sheet_id in drive_ids:\n    drive_ids.remove(sheet_id)\nreturn {\"json\":{\"ids\":drive_ids}}"
+      }
+    },
+    {
+      "id": "8ff9a1d4-f183-4dc6-b89e-4db641ce18b2",
+      "name": "split-ids",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [912, -256],
+      "parameters": {
+        "fieldToSplitOut": "ids",
+        "options": {
+          "destinationFieldName": "id"
+        }
+      }
+    },
+    {
+      "id": "d764ff9d-7ad8-4457-a941-13ae517bdc69",
+      "name": "delete-file",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [1136, -256],
+      "parameters": {
+        "operation": "deleteFile",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "deletePermanently": true
+        }
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "sNNtRUMJ1e7lA1vA",
+          "name": "Google Drive automation@basetis.example"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "cron": {
+      "main": [[
+        { "node": "bonificaciones-sheet", "type": "main", "index": 0 },
+        { "node": "root-dir", "type": "main", "index": 0 }
+      ]]
+    },
+    "bonificaciones-sheet": {
+      "main": [[{ "node": "get-sheet-rows", "type": "main", "index": 0 }]]
+    },
+    "root-dir": {
+      "main": [[{ "node": "list-files", "type": "main", "index": 0 }]]
+    },
+    "get-sheet-rows": {
+      "main": [[{ "node": "sheet-file-ids", "type": "main", "index": 0 }]]
+    },
+    "list-files": {
+      "main": [[{ "node": "split", "type": "main", "index": 0 }]]
+    },
+    "sheet-file-ids": {
+      "main": [[{ "node": "sheet-aggregate", "type": "main", "index": 0 }]]
+    },
+    "split": {
+      "main": [[{ "node": "drive-aggregate", "type": "main", "index": 0 }]]
+    },
+    "sheet-aggregate": {
+      "main": [[{ "node": "merge", "type": "main", "index": 0 }]]
+    },
+    "drive-aggregate": {
+      "main": [[{ "node": "merge", "type": "main", "index": 1 }]]
+    },
+    "merge": {
+      "main": [[{ "node": "filter", "type": "main", "index": 0 }]]
+    },
+    "filter": {
+      "main": [[{ "node": "split-ids", "type": "main", "index": 0 }]]
+    },
+    "split-ids": {
+      "main": [[{ "node": "delete-file", "type": "main", "index": 0 }]]
+    }
+  },
+  "stickyNotes": []
+}

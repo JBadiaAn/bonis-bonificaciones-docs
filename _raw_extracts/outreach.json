@@ -1,0 +1,296 @@
+{
+  "_extract_meta": {
+    "extracted_at": "2026-06-11T10:44:41Z",
+    "versionId": "c4ceb621-5a71-4890-89e1-0819995a2e55",
+    "note": "Regenerated after the 2026-06-10 approval-gate rebuild.",
+    "changes_since_last_extract": [
+      "Approval gate added: Phase 1 (executeWorkflowTrigger, called by runner) now sends ONLY the reviewer summary, with an approval button linking GET /webhook/bonificaciones-outreach-approve?month=&year=. Per-employee emails moved to Phase 2 behind the webhook.",
+      "Send Email recreated: real recipients ({{ $json.recipientEmail }}), NO executeOnce (one email per KO row), credential gmailOAuth2 fSiqhTVfG7VmxglY. Old dry-run/executeOnce node removed.",
+      "Prepare Email Data removed from phase 1; phase-2 chain duplicated with (approve)-suffixed nodes reading month/year from the webhook query.",
+      "Month-name off-by-one fixed in both Gmail subjects ([month - 2] -> [month - 1]).",
+      "2026-06-11: send-once guard — Filter not notified (drops rows with aviso_enviado stamped) + rowId in Prepare Email (approve) + mark notified (stamps aviso_enviado after each send). Both Filter FALSE nodes hardened to expression {{ Estado evidencia === false }} (ERROR- rows have empty Estado evidencia and crashed the strict boolean condition)."
+    ]
+  },
+  "id": "mhyJyITzDaXlH5q5",
+  "name": "bonificaciones.outreach",
+  "active": true,
+  "updatedAt": "2026-06-10T13:29:32.204Z",
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "node_summary": [
+    {
+      "id": "99fb46f3-fc31-429f-9f51-c5f4bbd08182",
+      "name": "Execute Workflow Trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger"
+    },
+    {
+      "id": "3ab37567-8b55-44c9-a54c-e6b76e35b4ac",
+      "name": "Read Google Sheet",
+      "type": "n8n-nodes-base.googleSheets"
+    },
+    {
+      "id": "b5cc087c-d15b-4bf9-8245-aa6e43d093f5",
+      "name": "Filter FALSE Records",
+      "type": "n8n-nodes-base.filter"
+    },
+    {
+      "id": "19674d51-26cb-4149-b096-8a0b7e6723ee",
+      "name": "Aggregate KO Records",
+      "type": "n8n-nodes-base.aggregate"
+    },
+    {
+      "id": "331e75a9-9aa5-42b2-b52b-da23d4d28bd1",
+      "name": "Send Summary Email",
+      "type": "n8n-nodes-base.gmail"
+    },
+    {
+      "id": "aa1111aa-1111-1111-1111-aaaaaaaaaaaa",
+      "name": "search month sheet",
+      "type": "n8n-nodes-base.googleDrive"
+    },
+    {
+      "id": "bb2222bb-2222-2222-2222-bbbbbbbbbbbb",
+      "name": "month sheet exists?",
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "id": "cc3333cc-3333-3333-3333-cccccccccccc",
+      "name": "no sheet found",
+      "type": "n8n-nodes-base.noOp"
+    },
+    {
+      "id": "b9bd32ba-c600-4b38-9e46-e43683c8b6c5",
+      "name": "approve webhook",
+      "type": "n8n-nodes-base.webhook"
+    },
+    {
+      "id": "c622ae6a-19fb-49fb-b06c-bdd4b715cbca",
+      "name": "approve month-year",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "7a5427f1-6caf-46cc-af54-b165ed483b1e",
+      "name": "search month sheet (approve)",
+      "type": "n8n-nodes-base.googleDrive"
+    },
+    {
+      "id": "6784b1a9-384c-4969-9d7a-31bc0fd0605b",
+      "name": "Read Google Sheet (approve)",
+      "type": "n8n-nodes-base.googleSheets"
+    },
+    {
+      "id": "a97f1d53-19f6-42c1-923e-c49e9bfd9f66",
+      "name": "Filter FALSE (approve)",
+      "type": "n8n-nodes-base.filter"
+    },
+    {
+      "id": "b336e981-ff10-4acf-8eae-b3298b4ae7ca",
+      "name": "Prepare Email (approve)",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "74fe88bd-a93d-4718-a2f3-074021ecf9c3",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.gmail"
+    },
+    {
+      "id": "c4dfcf67-b100-45a6-b2c4-d9135cb429c0",
+      "name": "Filter not notified",
+      "type": "n8n-nodes-base.filter"
+    },
+    {
+      "id": "9dd0c8f8-a122-461c-8027-1b95f8bbbbcf",
+      "name": "mark notified",
+      "type": "n8n-nodes-base.googleSheets"
+    }
+  ],
+  "connections": {
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "search month sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search month sheet": {
+      "main": [
+        [
+          {
+            "node": "month sheet exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "month sheet exists?": {
+      "main": [
+        [
+          {
+            "node": "Read Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "no sheet found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Google Sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter FALSE Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter FALSE Records": {
+      "main": [
+        [
+          {
+            "node": "Aggregate KO Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate KO Records": {
+      "main": [
+        [
+          {
+            "node": "Send Summary Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "approve webhook": {
+      "main": [
+        [
+          {
+            "node": "approve month-year",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "approve month-year": {
+      "main": [
+        [
+          {
+            "node": "search month sheet (approve)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "search month sheet (approve)": {
+      "main": [
+        [
+          {
+            "node": "Read Google Sheet (approve)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Google Sheet (approve)": {
+      "main": [
+        [
+          {
+            "node": "Filter FALSE (approve)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Email (approve)": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter FALSE (approve)": {
+      "main": [
+        [
+          {
+            "node": "Filter not notified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter not notified": {
+      "main": [
+        [
+          {
+            "node": "Prepare Email (approve)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email": {
+      "main": [
+        [
+          {
+            "node": "mark notified",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "key_node_parameters": {
+    "approve webhook": {
+      "path": "bonificaciones-outreach-approve",
+      "options": {
+        "ignoreBots": true
+      }
+    },
+    "Send Email": {
+      "sendTo": "={{ $json.recipientEmail }}",
+      "subject": "=Acció requerida: Estat de l'evidència - FALS ({{ ['Gener','Febrer','Març','Abril','Maig','Juny','Juliol','Agost','Setembre','Octubre','Novembre','Desembre'][$json.month - 1] }} {{ $json.year }})",
+      "executeOnce": false
+    },
+    "Send Summary Email": {
+      "sendTo": "responsable1@basetis.example, responsable2@basetis.example, responsable3@basetis.example",
+      "subject": "=Bonificacions: Resum d'evidencies KO - {{ ['Gener','Febrer','Març','Abril','Maig','Juny','Juliol','Agost','Setembre','Octubre','Novembre','Desembre'][$('Execute Workflow Trigger').first().json.month - 1] }} {{ $('Execute Workflow Trigger').first().json.year }}",
+      "has_approve_button": true
+    }
+  },
+  "credentials_referenced": {
+    "googleSheetsOAuth2Api": "Qw7YEXqXjNutXTEQ",
+    "gmailOAuth2": "fSiqhTVfG7VmxglY",
+    "googleDriveOAuth2Api": "sNNtRUMJ1e7lA1vA"
+  }
+}

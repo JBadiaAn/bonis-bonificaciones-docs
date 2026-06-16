@@ -1,0 +1,465 @@
+{
+  "_extract_meta": {
+    "extracted_at": "2026-06-11T10:44:41Z",
+    "versionId": "78d1d484-b6af-4228-b9ec-f75c843d3dbb",
+    "note": "Regenerated from flows1 public API after the full 2026-06-10 fix batch.",
+    "changes_since_last_extract": [
+      "Limit3 [limit] inserted between merge user-month and search month sheet — fixes the 107x107 cross-product infinite user loop (see runner.md gotchas).",
+      "employee filter: benefits_ss.id in [2, 41, 42, 43, 44] (was = 2) — includes the four duplicate Bonificació I+D+i tags; ~205 eligible employees.",
+      "Schedule Trigger [scheduleTrigger] added: cron 0 7 10 * * (07:00 on day 10, single pass; the day-12 self-heal pass was removed same day per user decision) -> cron query [set] builds query.month/year = $today.minus({months: 2}) -> check query. Webhook entry unchanged.",
+      "log error row [googleSheets appendOrUpdate] added as a PARALLEL branch off run error output (not fed back into the loop): writes id=ERROR-<employee id>, Correo, ko_reason, timestamp to the month sheet for visibility. Direct run-error -> Loop edge untouched.",
+      "TEST FILTER (single user) remains an orphan (no incoming edge) — safe to delete.",
+      "2026-06-11: done-path rewired — Loop Over Items output 0 now connects DIRECTLY to Limit2. The out user-month2 chooseBranch merge (input 0 unconnected since the 2026-05-26 edge removal) sat in waitingExecution forever, silently swallowing the loop-done signal: update status2 and notify (outreach) never ran on any completed execution. out user-month2 and the dead path behind it (out user-month, get attachments by user-month, any KO?, Send a message, end) are now fully orphaned — safe to delete."
+    ]
+  },
+  "id": "OMPvQVLSQLh1YDhi",
+  "name": "bonificaciones.runner",
+  "active": true,
+  "updatedAt": "2026-06-10T13:24:58.651Z",
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "node_summary": [
+    {
+      "id": "815f85f4-a1c9-4a56-bdce-1c78a14514f7",
+      "name": "employee",
+      "type": "n8n-nodes-base.odoo"
+    },
+    {
+      "id": "0147973d-0059-424d-9874-a3c66d805add",
+      "name": "merge user-month",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "e65d6f62-0c86-4687-844b-fadbcdb312c7",
+      "name": "out user-month",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "d47880af-afcf-4b02-a603-06d223a8889b",
+      "name": "get attachments by user-month",
+      "type": "n8n-nodes-base.dataTable"
+    },
+    {
+      "id": "3217ac6d-bc5d-4fa6-8327-a46969dbab25",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "disabled": true
+    },
+    {
+      "id": "feb7536b-1283-4858-9698-8df29e70c706",
+      "name": "merge month-sheet",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "1f83c184-d00a-41c5-94bf-65959759fb5e",
+      "name": "search sheet",
+      "type": "n8n-nodes-base.googleDrive"
+    },
+    {
+      "id": "2f087033-7b27-4a7e-8b8d-3dcc8385e613",
+      "name": "create",
+      "type": "n8n-nodes-base.googleSheets"
+    },
+    {
+      "id": "1138e286-580f-4eb6-93c0-bf2b731c7daf",
+      "name": "move",
+      "type": "n8n-nodes-base.googleDrive"
+    },
+    {
+      "id": "1bcd2dd1-2031-479e-9465-1b9bea94cb05",
+      "name": "merge month-sheet1",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "b39068c3-480a-4ff8-936c-2f87d5f1c3e5",
+      "name": "exists",
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "id": "6fc995b2-2ecf-46c3-87f6-157ce3651545",
+      "name": "update status",
+      "type": "n8n-nodes-base.googleSheets"
+    },
+    {
+      "id": "73f6471c-30ba-4645-8d2a-ce8d1375e8e3",
+      "name": "columns",
+      "type": "n8n-nodes-base.googleSheets"
+    },
+    {
+      "id": "67829f75-a092-4c43-b5be-a1304c13d263",
+      "name": "sheet_id1",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "f6c765cb-b5c9-49ff-b189-317d78013272",
+      "name": "set columns",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "2ac0b2e8-2dfc-4763-b7c6-1e2b0bc6e1fa",
+      "name": "out user-month2",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "47b178f7-f3d4-4a71-b468-17c4404c0a53",
+      "name": "check query",
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "id": "afc561c6-f234-413a-a41c-d6b038f17847",
+      "name": "Stop and Error",
+      "type": "n8n-nodes-base.stopAndError"
+    },
+    {
+      "id": "b2f9e39b-7f6a-4c23-acef-d1171e8d8de6",
+      "name": "webhook",
+      "type": "n8n-nodes-base.webhook"
+    },
+    {
+      "id": "bdbfd55d-7f2f-49cf-893d-7fe65d4a2d58",
+      "name": "search month sheet",
+      "type": "n8n-nodes-base.googleDrive"
+    },
+    {
+      "id": "0e3f368e-84c5-41b9-a8cc-ba7f7301a208",
+      "name": "exists1",
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "id": "a41bf777-ab0e-4690-98b1-a50a6b2db072",
+      "name": "create month sheet",
+      "type": "n8n-nodes-base.googleSheets"
+    },
+    {
+      "id": "ee355582-63a8-4425-89d2-69caa62350c7",
+      "name": "out user-month3",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "47614587-ae86-4091-a1e4-5f87ae81f7c4",
+      "name": "move1",
+      "type": "n8n-nodes-base.googleDrive"
+    },
+    {
+      "id": "6a44e8dd-23fb-4039-9d4b-ef879514c756",
+      "name": "sheet_runner_id",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "d5b9bc26-ff5f-44e1-9287-f6604f008ee5",
+      "name": "sheet_id",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "ee5a1bc9-ad35-4730-8fdc-7ed5883b92a0",
+      "name": "any KO?",
+      "type": "n8n-nodes-base.filter",
+      "disabled": true
+    },
+    {
+      "id": "951753c9-1cf0-420b-b010-ae9b1a76a4a5",
+      "name": "Search files and folders",
+      "type": "n8n-nodes-base.googleDrive"
+    },
+    {
+      "id": "695a3c19-6c5d-46ed-a828-735a6481b8f9",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "b28fb156-da0d-4a5b-b4ed-4c907bfedc21",
+      "name": "map columns",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "548c7010-e43f-4a76-95dd-bf93c698791c",
+      "name": "year-month",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "837d32bb-20d8-4562-ae78-edad2b852b81",
+      "name": "end",
+      "type": "n8n-nodes-base.noOp"
+    },
+    {
+      "id": "4d66a34c-585f-46b3-8fc4-7c290fa300f4",
+      "name": "run",
+      "type": "n8n-nodes-base.executeWorkflow"
+    },
+    {
+      "id": "fdf1a8d4-916b-4c9b-a640-a11b17f13bcf",
+      "name": "Limit1",
+      "type": "n8n-nodes-base.limit"
+    },
+    {
+      "id": "700c04c1-20fb-4108-82c3-5acefa78f9a4",
+      "name": "Limit2",
+      "type": "n8n-nodes-base.limit"
+    },
+    {
+      "id": "6d33da33-4836-4384-a6ae-a107e51f6f20",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches"
+    },
+    {
+      "id": "c4258e13-137f-4a9f-b6d4-4cda0b155dfb",
+      "name": "update",
+      "type": "n8n-nodes-base.googleSheets"
+    },
+    {
+      "id": "e101298a-47a9-4074-ae0c-7dd61f3dab98",
+      "name": "update status2",
+      "type": "n8n-nodes-base.googleSheets"
+    },
+    {
+      "id": "cdfb34a8-f8db-4897-8ca6-4a1033bb594f",
+      "name": "exists2",
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "id": "ff6666ff-6666-6666-6666-ffffffffffff",
+      "name": "notify (outreach)",
+      "type": "n8n-nodes-base.executeWorkflow"
+    },
+    {
+      "id": "aa1111aa-test-filt-er00-aaaaaaaaaaaa",
+      "name": "TEST FILTER (single user)",
+      "type": "n8n-nodes-base.filter"
+    },
+    {
+      "id": "c7331074-0c15-4b0a-b4bd-b552a92d4dec",
+      "name": "Limit3",
+      "type": "n8n-nodes-base.limit"
+    },
+    {
+      "id": "77c77906-987c-4395-b2dc-fc5a5a739684",
+      "name": "cron query",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "e8b75dfc-cab8-4f67-a24a-55dc1c92126d",
+      "name": "log error row",
+      "type": "n8n-nodes-base.googleSheets"
+    },
+    {
+      "id": "6f4eab82-cd14-4f44-ab5e-7b12b7b57ce7",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger"
+    }
+  ],
+  "key_connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "cron query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "cron query": {
+      "main": [
+        [
+          {
+            "node": "check query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "webhook": {
+      "main": [
+        [
+          {
+            "node": "check query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "merge user-month": {
+      "main": [
+        [
+          {
+            "node": "out user-month3",
+            "type": "main",
+            "index": 1
+          },
+          {
+            "node": "Limit3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit3": {
+      "main": [
+        [
+          {
+            "node": "search month sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "out user-month3": {
+      "main": [
+        [
+          {
+            "node": "Limit1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Limit2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "run": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "log error row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "exists2": {
+      "main": [
+        [
+          {
+            "node": "update",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "update status2": {
+      "main": [
+        [
+          {
+            "node": "notify (outreach)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "notify (outreach)": null
+  },
+  "key_node_parameters": {
+    "employee.filter": [
+      {
+        "fieldName": "=benefits_ss.id",
+        "operator": "in",
+        "value": "={{ [2, 41, 42, 43, 44] }}"
+      },
+      {
+        "fieldName": "active",
+        "value": "true"
+      }
+    ],
+    "Schedule Trigger.rule": {
+      "interval": [
+        {
+          "field": "cronExpression",
+          "expression": "0 7 10 * *"
+        }
+      ]
+    },
+    "cron query.assignments": [
+      {
+        "name": "query.month",
+        "value": "={{ $today.minus({months: 2}).month }}"
+      },
+      {
+        "name": "query.year",
+        "value": "={{ $today.minus({months: 2}).year }}"
+      }
+    ],
+    "log error row": {
+      "documentId": "={{ $json.sheet_id }}",
+      "columns": {
+        "id": "=ERROR-{{ $json.id }}",
+        "Correo": "={{ $json.work_email }}",
+        "ko_reason": "=ERROR (execució fallida): {{ $json.error }}",
+        "Fecha actualizacion": "={{ $now.setZone(\"Europe/Madrid\").toISO() }}"
+      }
+    }
+  },
+  "credentials_referenced": {
+    "odooApi": "ieMSoXbrnEcYpgHm",
+    "gmailOAuth2": "fSiqhTVfG7VmxglY",
+    "googleDriveOAuth2Api": "sNNtRUMJ1e7lA1vA",
+    "googleSheetsOAuth2Api": "Qw7YEXqXjNutXTEQ"
+  }
+}

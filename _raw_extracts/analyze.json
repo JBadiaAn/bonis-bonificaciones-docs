@@ -1,0 +1,351 @@
+{
+  "id": "b9UyZmqp9XPfFvPD",
+  "name": "bonificaciones.analyze(user,attachment)",
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodes": [
+    {
+      "id": "617f187c-be6a-4a5a-9794-5ad6e8e85371",
+      "name": "exec",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [-512, -160],
+      "onError": null,
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            { "name": "user", "type": "object" },
+            { "name": "attachment", "type": "object" }
+          ]
+        }
+      },
+      "credentials": []
+    },
+    {
+      "id": "4d4ba868-22b9-4193-be59-90558b0b21ae",
+      "name": "out-data",
+      "type": "n8n-nodes-base.set",
+      "position": [-208, -160],
+      "onError": null,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6d68cee8-9e2f-4499-9524-0dc3db9ceb74",
+              "name": "data",
+              "value": "={{ $json.attachment.datas }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "f9eeabf2-77ee-4a40-960d-f477039031ca",
+      "name": "base64 -d",
+      "type": "n8n-nodes-base.convertToFile",
+      "position": [16, -160],
+      "onError": null,
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "data",
+        "options": {
+          "fileName": "={{ $('exec').item.json.attachment.name }}",
+          "mimeType": "={{ $('exec').item.json.attachment.mimetype }}"
+        }
+      },
+      "credentials": []
+    },
+    {
+      "id": "b6bebc67-c3db-42e7-af58-b3e39635a6a3",
+      "name": "is zip",
+      "type": "n8n-nodes-base.if",
+      "position": [272, -160],
+      "onError": null,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "38c55779-169f-489b-a077-7b4c98a19d66",
+              "leftValue": "={{ $binary.data.mimeType }}",
+              "rightValue": "zip",
+              "operator": { "type": "string", "operation": "contains" }
+            },
+            {
+              "id": "b7681029-2151-4726-b892-7cbeaa804867",
+              "leftValue": "={{ $binary.data.mimeType }}",
+              "rightValue": "rar",
+              "operator": { "type": "string", "operation": "contains" }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "2f9fd233-3353-46b5-bb97-67b2227fab1f",
+      "name": "Compression",
+      "type": "n8n-nodes-base.compression",
+      "position": [560, -400],
+      "onError": null,
+      "parameters": {},
+      "credentials": []
+    },
+    {
+      "id": "e59d7888-d774-4a59-a5d0-f7f94b8cec11",
+      "name": "Code in JavaScript2",
+      "type": "n8n-nodes-base.code",
+      "position": [960, -400],
+      "onError": null,
+      "parameters": {
+        "jsCode": "// Define allowed file extensions (PDFs and images)\nconst allowedExtensions = ['pdf', 'png', 'jpeg', 'jpg', 'webp'];\n\n// Loop through all incoming items and expand into multiple items (one per file)\nreturn $input.all().flatMap(item => {\n  // Check if binary data exists\n  if (!item.binary) {\n    // Handle items with no binary data\n    const newItem = { ...item };\n    newItem.json = { ...item.json, binary_var_name: null };\n    return [newItem];\n  }\n\n  // Get the variable names (keys) of the binary object\n  const variableNames = Object.keys(item.binary);\n  \n  // Filter binary objects to only include allowed file types\n  const filteredVariableNames = variableNames.filter(varName => {\n    const binaryData = item.binary[varName];\n    const mimeType = binaryData.mimeType || '';\n    const fileName = binaryData.fileName || '';\n    \n    // Extract extension from fileName or mimeType\n    const fileExtension = fileName.split('.').pop().toLowerCase();\n    const mimeExtension = mimeType.split('/').pop().toLowerCase();\n    \n    // Check if either the file extension or mime type matches allowed types\n    return allowedExtensions.includes(fileExtension) || allowedExtensions.includes(mimeExtension);\n  });\n  \n  // If no valid files remain after filtering, skip this item\n  if (filteredVariableNames.length === 0) {\n    return []; // Return empty array to remove this item\n  }\n  \n  // Create one item per file\n  return filteredVariableNames.map(varName => {\n    const newItem = { ...item };\n    newItem.json = { ...item.json };\n    newItem.binary = { [varName]: item.binary[varName] };\n    newItem.json.binary_var_name = varName;\n    return newItem;\n  });\n});"
+      },
+      "credentials": []
+    },
+    {
+      "id": "dbac855d-a86d-4b0a-a5e8-c0f91c6c2f4a",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [1200, -400],
+      "onError": null,
+      "parameters": { "options": {} },
+      "credentials": []
+    },
+    {
+      "id": "0a5eccc8-d383-40fc-849e-533112be10e3",
+      "name": "Analyze document1",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "position": [1504, -384],
+      "onError": null,
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro"
+        },
+        "text": "=You are a high-precision OCR and Data Extraction Agent. Analyze the technical document (screenshot of Git GUI, terminal, or IDE) to verify the identity and project data.\n\n### TARGET DATA TO FIND:\n- email: {{ $('exec').item.json.user.work_email }}\n- name: {{ $('exec').item.json.user.display_name }}\n- date: {{ $('exec').item.json.user.from }}\n- project_name: {{ $('exec').item.json.user.accounts[0].name }}\n- project_ca: {{ $('exec').item.json.user.accounts[0].code }}\n\n### MANDATORY RIGOROUS MAPPING RULES:\n1. CODE COMMENT SCAN (CRITICAL): Search the top sections of any open file for header comments (e.g., \"PROYECTO:\", \"PROJECT:\", \"CA:\"). If the project name or CA matches these lines, mark as \"visible\".\n2. DUAL-KEY PROJECT SEARCH: Scan for BOTH the 'project_name' and the 'project_ca' independently. Check window titles, sidebar folder structures, breadcrumbs, and branch names (e.g., /feature/CA-CODE-123). If either is found, mark as \"visible\".\n3. FOOTER & PATH INSPECTION: Deconstruct every file path (e.g., /firabarcelona/project-slug/). You MUST analyze individual path segments. If a segment matches the project slug or CA code, it is a positive match.\n4. USER IDENTITY ALIASES: Mark name and email as \"visible\" if you find the full string OR technical variations (e.g., \"firstname.lastname\", \"username\", or \"First Last\") appearing in Author columns or headers.\n5. FLEXIBLE DATE LOGIC: Dates can appear in any format (ISO, \"DD-MM-YYYY\", etc.). Mark as \"visible\" if any timestamp matches the Month and Year of the expected date.\n6. STATUS DEFINITIONS:\n   - \"visible\": Exact text, CA code, or clear technical match found.\n   - \"not_found\": No recognizable link exists.\n\n### OUTPUT REQUIREMENT:\nReturn ONLY a valid JSON object. No markdown code blocks (```) or preamble.\n\n{\n  \"email\": { \"value\": \"{{ $('exec').item.json.user.work_email }}\", \"status\": \"visible|not_found\" },\n  \"name\": { \"value\": \"{{ $('exec').item.json.user.display_name }}\", \"status\": \"visible|not_found\" },\n  \"date\": { \"value\": \"{{ $('exec').item.json.user.from }}\", \"status\": \"visible|not_found\" },\n  \"project_name\": { \n    \"value\": \"{{ $('exec').item.json.user.accounts[0].name }}\", \n    \"status\": \"visible|not_found\",\n    \"evidence\": \"Quote the exact text or path segment found\" \n  },\n  \"project_ca\": { \n    \"value\": \"{{ $('exec').item.json.user.accounts[0].code }}\", \n    \"status\": \"visible|not_found\",\n    \"evidence\": \"Quote the exact code or branch name found\"\n  }\n}",
+        "inputType": "binary",
+        "binaryPropertyName": "={{ $('Code in JavaScript2').item.json.binary_var_name }}",
+        "options": {}
+      },
+      "credentials": ["googlePalmApi"]
+    },
+    {
+      "id": "c87f2144-560c-4300-b19d-bdf39bfd3521",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "position": [1712, -416],
+      "onError": null,
+      "parameters": {
+        "jsCode": "// Get all input items\nconst items = $input.all();\n\n// Get expected values from exec node\nconst expected = {\n  email: $('exec').item.json.user.work_email,\n  name: $('exec').item.json.user.display_name,\n  date: $('exec').item.json.user.from,\n  project_name: $('exec').item.json.user.accounts[0].name,\n  project_ca: $('exec').item.json.user.accounts[0].code\n};\n\n// Parse all AI responses\nconst parsed = items.map(item => {\n  const text = item.json.content.parts[0].text;\n  const jsonString = text.replace(/```json\\n?/g, '').replace(/```/g, '').trim();\n  return JSON.parse(jsonString);\n});\n\n// Fields to check\nconst fields = ['email', 'name', 'date', 'project_name', 'project_ca'];\n\n// Merge results: take \"visible\" if ANY has it, otherwise \"not_found\"\nconst merged = {};\nfor (const field of fields) {\n  const visible = parsed.find(p => p[field]?.status === \"visible\");\n  if (visible) {\n    merged[field] = { value: visible[field].value, status: \"visible\" };\n  } else {\n    merged[field] = { value: null, status: \"not_found\" };\n  }\n}\n\n// Inference: Email <=> Name\nif (merged.name.status === \"visible\" && merged.email.status === \"not_found\") {\n  merged.email = { value: expected.email, status: \"implied\" };\n} else if (merged.email.status === \"visible\" && merged.name.status === \"not_found\") {\n  merged.name = { value: expected.name, status: \"implied\" };\n}\n\n// Inference: Project CA <=> Project Name\nif (merged.project_name.status === \"visible\" && merged.project_ca.status === \"not_found\") {\n  merged.project_ca = { value: expected.project_ca, status: \"implied\" };\n} else if (merged.project_ca.status === \"visible\" && merged.project_name.status === \"not_found\") {\n  merged.project_name = { value: expected.project_name, status: \"implied\" };\n}\n\n// Build ko_reason\nconst reasons = [];\n\nif (merged.email.status === \"not_found\" && merged.name.status === \"not_found\") {\n  reasons.push(\"correu o nom del treballador\");\n}\n\nif (merged.project_ca.status === \"not_found\" && merged.project_name.status === \"not_found\") {\n  reasons.push(\"CA o nom del projecte\");\n}\n\nif (merged.date.status === \"not_found\") {\n  reasons.push(\"data\");\n}\n\nconst ko_reason = reasons.length > 0 ? \"No s'ha trobat: \" + reasons.join(\", \") : \"no ko\";\nconst status = reasons.length === 0;\n\n// Check if name, project_name, or project_ca is implied (not visible)\nconst missing = merged.name.status === \"implied\" || \n                merged.project_name.status === \"implied\" || \n                merged.project_ca.status === \"implied\";\n\n// Return merged result\nreturn {\n  ...merged,\n  ko_reason,\n  status,\n  missing,\n  files_processed: parsed.length\n};"
+      },
+      "credentials": []
+    },
+    {
+      "id": "c9737ed4-ebfe-4c0d-98af-d368902b7bea",
+      "name": "end1",
+      "type": "n8n-nodes-base.noOp",
+      "position": [1920, -416],
+      "onError": null,
+      "parameters": {},
+      "credentials": []
+    },
+    {
+      "id": "fdf75a21-3880-459e-bea2-54c67641546d",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [560, -64],
+      "onError": null,
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the attached technical screenshot to verify the user identity and project data based on your system rules. \n### TARGET DATA TO FIND:\n- Email: {{ $('exec').item.json.user.work_email }}\n- Name: {{ $('exec').item.json.user.display_name }}\n- Date Range: {{ $('exec').item.json.user.from }} to {{ $('exec').item.json.user.to }}\n- Projects to Detect: {{ $('exec').item.json.user.accounts.map(a => `${a.name} [CA: ${a.code}]`).join(', ') }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a High-Precision OCR and Data Extraction Agent. Your task is to perform a literal, character-for-character audit of technical screenshots to verify user identity and project data.\n\n### MANDATORY SCANNING RULES:\n\n1. ZERO-GAP SEARCH (NON-LINEAR): \n   - DO NOT follow a specific reading order. Treat the entire image as a collection of strings. \n   - Data (CA Code, Name, Project, Email) can appear ANYWHERE: in the very first pixels, buried in git logs, inside bracketed metadata [ ], within terminal paths, or as part of a commit message.\n   - Do not ignore text just because it looks like a header, a footer, or a technical \"hash\". \n\n2. STRICT NAME MATCHING (NO INITIALS): \n   - To mark a Name as \"visible\", the full first name must be present (e.g., \"alex olle\", \"alex.olle\", \"alexolle\", \"empleat3@basetis.example\"). \n   - DO NOT accept first-letter initials as a full match. If you only find an initial-based username like \"a.olle\", mark the name status as \"implied\", NOT \"visible\".\n\n3. STRICT CA CODE MATCHING (TOTAL IMAGE AUDIT):\n   - To mark a CA Code as \"visible\", the exact alphanumeric code (e.g., CA-1234, B-FIN-034-001) must appear explicitly anywhere in the image. \n   - Check inside square brackets, parentheses, and prefixes. Do not guess or infer. If it is not explicitly written, mark the CA status as \"not_found\" or \"implied\" (if context suggests it strongly but the number is missing).\n\n4. PROJECT NAME MATCHING (GLOBAL SCAN): \n   - Look EVERYWHERE in the screenshot for the project name or CA code. \n   - Check GIT COMMITS specifically (commit messages, git log, git status, branch names).\n   - Check code comments, breadcrumb paths, folder structures (e.g., /firabarcelona/donationroom/), repository names, open tab names, and terminal outputs.\n   - The visibility may be implied if the project name is partially visible or its just the project acronym and in your own criteria needs to be specified later with image edition\n\n\n5. DATE RANGE MATCHING (FORMAT FLEXIBILITY):\n   - If ANY date visible in the screenshot (DD/MM/YYYY, \"Dec 30 2025\", etc.) falls WITHIN the provided target date range, mark the date status as \"visible\".\n\n6. STATUS DEFINITIONS:\n   - \"visible\": The exact text/full name/exact CA code is found literally anywhere.\n   - \"implied\": Partial match, initials (e.g., \"a.olle\"), or project confirmed via path/context without the literal target string.\n   - \"not_found\": No recognizable link exists at all.\n\n### OUTPUT REQUIREMENT:\nReturn ONLY a valid JSON object. No preamble, no markdown blocks. Evaluate the Project Name and the Project CA code SEPARATELY.\n\n{\n  \"email\": { \n    \"value\": \"{{ $('exec').item.json.user.work_email }}\", \n    \"status\": \"visible|implied|not_found\" \n  },\n  \"name\": { \n    \"value\": \"{{ $('exec').item.json.user.display_name }}\", \n    \"status\": \"visible|implied|not_found\" \n  },\n \"date\": { \n    \"value_found\": \"The actual most relevant date you found in the image, strictly formatted as DD/MM/YYYY.\", \n    \"status\": \"visible|not_found\" \n  },\n  \"projects\": [\n    {\n      \"project_name\": \"Name from input\",\n      \"name_status\": \"visible|implied|not_found\",\n      \"project_ca\": \"Only the CA Code from input (e.g., B-LSC-002-002)\",\n      \"ca_status\": \"visible|implied|not_found\",\n      \"evidence_found\": \"Quote the specific line(s) containing the data points\",\n      \"project_name_ca\": \"Justification of WHERE it was found (e.g. 'Line 1 brackets' or 'Git commit message')\"\n    }\n  ]\n}"
+        }
+      },
+      "credentials": []
+    },
+    {
+      "id": "92529dd0-57b1-4ecf-bfa1-a8e6e1ffa7e0",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "position": [560, 144],
+      "onError": null,
+      "parameters": {
+        "modelName": "models/gemini-2.5-pro",
+        "options": {}
+      },
+      "credentials": ["googlePalmApi"]
+    },
+    {
+      "id": "5b6ad2a1-7b56-45d3-b93f-e98d5da5d3bf",
+      "name": "Code in JavaScript1",
+      "type": "n8n-nodes-base.code",
+      "position": [848, -64],
+      "onError": null,
+      "parameters": {
+        "jsCode": "// 1. Obtenir el text de la resposta de LangChain/Agent\n// Normalment ho guarda a 'output' o 'text'\nlet text = $input.first().json.output || $input.first().json.text;\n\n// (Per si de cas encara vingués amb l'estructura antiga)\nif (!text && $input.first().json.content) {\n  text = $input.first().json.content.parts[0].text;\n}\n\nif (!text) {\n  throw new Error(\"No s'ha trobat el text de resposta. Revisa l'estructura JSON d'entrada.\");\n}\n\n// 2. Netejar els marcadors de markdown (```json i ```) i parsejar\nconst jsonString = text.replace(/```json\\n?/g, '').replace(/```/g, '').trim();\nconst parsed = JSON.parse(jsonString);\n\n// 3. Funció per donar punts als estats\nfunction getScore(status) {\n  if (status === 'visible') return 2;\n  if (status === 'implied') return 1;\n  return 0; // not_found\n}\n\n// 4. Trobar el millor projecte calculant la puntuació combinada\nlet bestProject = parsed.projects[0]; \nlet highestScore = -1;\n\nfor (const p of parsed.projects) {\n  const score = getScore(p.name_status) + getScore(p.ca_status);\n  \n  if (score > highestScore) {\n    highestScore = score;\n    bestProject = p;\n  }\n}\n\n// 5. Retornar l'estructura final per a n8n\nreturn {\n  email: parsed.email,\n  name: parsed.name,\n  date: parsed.date,\n  project_name: {\n    value: bestProject.project_name,\n    status: bestProject.name_status\n  },\n  project_ca: {\n    value: bestProject.project_ca,\n    status: bestProject.ca_status\n  },\n  evidence: bestProject.evidence_found,\n  location_justification: bestProject.project_name_ca\n};"
+      },
+      "credentials": []
+    },
+    {
+      "id": "a34cc9cc-ee04-421d-859f-26809562c8bf",
+      "name": "check+set",
+      "type": "n8n-nodes-base.code",
+      "position": [1040, -64],
+      "onError": null,
+      "parameters": {
+        "jsCode": "// 1. Get raw AI result and User data\nconst item = $input.first().json;\nconst userData = $('exec').first().json.user;\n\n// 2. Lookup: Find the matching project in the user's account list\n// We search using the VALUE the AI found, regardless of the status it assigned\nconst matchingAccount = userData.accounts.find(acc => \n  (item.project_name.value && acc.name === item.project_name.value) || \n  (item.project_ca.value && acc.code === item.project_ca.value)\n);\n\n// 3. Define the \"Source of Truth\" from database\nconst expected = {\n  email: userData.work_email,\n  name: userData.display_name,\n  date: userData.from,\n  project_name: matchingAccount ? matchingAccount.name : null,\n  project_ca: matchingAccount ? matchingAccount.code : null\n};\n\n// 4. Initialize results\nconst result = {\n  email: { ...item.email },\n  name: { ...item.name },\n  date: { ...item.date },\n  project_name: { ...item.project_name },\n  project_ca: { ...item.project_ca }\n};\n\n// --- INFERENCE LOGIC ---\n\n// Name <=> Email\nif (result.name.status === \"visible\" && result.email.status === \"not_found\") {\n  result.email = { value: expected.email, status: \"implied\" };\n} else if (result.email.status === \"visible\" && result.name.status === \"not_found\") {\n  result.name = { value: expected.name, status: \"implied\" };\n}\n\n// Project Name <=> Project CA\n// We only infer if a matching project was found in the user's list\nif (matchingAccount) {\n  if (result.project_name.status === \"visible\" && result.project_ca.status === \"not_found\") {\n    result.project_ca = { value: expected.project_ca, status: \"implied\" };\n  } \n  if (result.project_ca.status === \"visible\" && result.project_name.status === \"not_found\") {\n    result.project_name = { value: expected.project_name, status: \"implied\" };\n  }\n}\n\n// --- FINAL VALIDATION ---\nconst reasons = [];\n\n// Worker Check\nif (result.email.status === \"not_found\" && result.name.status === \"not_found\") {\n  reasons.push(\"correu o nom del treballador\");\n}\n\n// Project Check: KO if AI found nothing OR what it found isn't in the user's list\nif (!matchingAccount || (result.project_ca.status === \"not_found\" && result.project_name.status === \"not_found\")) {\n  reasons.push(\"CA o nom del projecte\");\n}\n\n// Date Check\nif (result.date.status === \"not_found\") {\n  reasons.push(\"data\");\n}\n\n// Logic for Final Output\nconst ko_reason = reasons.length > 0 ? \"No s'ha trobat: \" + reasons.join(\", \") : \"no ko\";\nconst status = reasons.length === 0; // false if there are reasons (KO)\n\n// Missing is true if anything is not explicitly 'visible'\nconst missing = result.email.status == \"not_found\" || \n                result.name.status == \"not_found\" || \n                result.project_name.status !== \"visible\" || \n                result.project_ca.status !== \"visible\" ||\n                result.date.status !== \"visible\";\n\nreturn {\n  ...result,\n  ko_reason,\n  status,\n  missing\n};"
+      },
+      "credentials": []
+    },
+    {
+      "id": "f3fc769f-ab71-4520-ad1d-f5de25340e97",
+      "name": "end",
+      "type": "n8n-nodes-base.noOp",
+      "position": [1232, -64],
+      "onError": null,
+      "parameters": {},
+      "credentials": []
+    },
+    {
+      "id": "6ba081d9-7bc9-4d67-8e7c-8ee7eaef5de2",
+      "name": "Analyze document",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "position": [784, 208],
+      "onError": null,
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-pro",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-pro"
+        },
+        "text": "=You are a high-precision OCR and Data Extraction Agent. Analyze the attached technical screenshot to verify the user identity and project data. \n TARGET DATA TO FIND:\n- Email: {{ $('exec').item.json.user.work_email }}\n- Name: {{ $('exec').item.json.user.display_name }}\n- Date Range: {{ $('exec').item.json.user.from }} to {{ $('exec').item.json.user.to }}\n- Projects to Detect: {{ $('exec').item.json.user.accounts.map(a => `${a.name} [CA: ${a.code}]`).join(', ') }}\n[... full prompt — ORPHAN NODE, never executed — see analyze.md for details]",
+        "inputType": "binary",
+        "options": {}
+      },
+      "credentials": ["googlePalmApi"],
+      "_note": "ORPHAN: no incoming wire, never executed. Leftover from earlier iteration."
+    },
+    {
+      "id": "6a234428-dd2c-4f29-bc66-1dd8b5239a30",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [-272, -240],
+      "parameters": { "content": "## Decode attachment", "height": 224, "width": 480, "color": 5 }
+    },
+    {
+      "id": "631acad9-002a-415b-9bdb-035e7bb5388b",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [224, -240],
+      "parameters": { "content": "## Check for compression", "height": 224, "width": 224, "color": 4 }
+    },
+    {
+      "id": "d38df738-396b-42e6-a8e5-f6ad468a1d3d",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [512, -480],
+      "parameters": { "content": "## Decompress if needed", "height": 224, "width": 208, "color": 4 }
+    },
+    {
+      "id": "520d944c-41d1-406d-b559-8f3946e337a0",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [880, -480],
+      "parameters": { "content": "## Get names and type", "height": 240, "color": 4 }
+    },
+    {
+      "id": "5ca94673-2910-42dc-aecd-82825aaa6899",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [880, -736],
+      "parameters": {
+        "content": "This step is needed to itemize the attachments and sent into the loop. We exctract the names of the binary data to then pass as args",
+        "height": 240,
+        "color": 4
+      }
+    },
+    {
+      "id": "fb6a3006-2b9b-4b6e-9a71-3c35d2d1f291",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [1136, -480],
+      "parameters": { "content": "## Analyse each document, then join the info and send", "height": 240, "width": 912, "color": 4 }
+    },
+    {
+      "id": "3063e01f-ea38-411a-bc04-cbe9a1e90496",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [512, -128],
+      "parameters": { "content": "## Analyse the document and send the info", "height": 240, "width": 848, "color": 4 }
+    }
+  ],
+  "connections": {
+    "exec": {
+      "main": [[{ "node": "out-data", "type": "main", "index": 0 }]]
+    },
+    "out-data": {
+      "main": [[{ "node": "base64 -d", "type": "main", "index": 0 }]]
+    },
+    "base64 -d": {
+      "main": [[{ "node": "is zip", "type": "main", "index": 0 }]]
+    },
+    "is zip": {
+      "main": [
+        [{ "node": "Compression", "type": "main", "index": 0 }],
+        [{ "node": "AI Agent", "type": "main", "index": 0 }]
+      ]
+    },
+    "Compression": {
+      "main": [[{ "node": "Code in JavaScript2", "type": "main", "index": 0 }]]
+    },
+    "Code in JavaScript2": {
+      "main": [[{ "node": "Loop Over Items", "type": "main", "index": 0 }]]
+    },
+    "Loop Over Items": {
+      "main": [
+        [{ "node": "Code in JavaScript", "type": "main", "index": 0 }],
+        [{ "node": "Analyze document1", "type": "main", "index": 0 }]
+      ]
+    },
+    "Analyze document1": {
+      "main": [[{ "node": "Loop Over Items", "type": "main", "index": 0 }]]
+    },
+    "Code in JavaScript": {
+      "main": [[{ "node": "end1", "type": "main", "index": 0 }]]
+    },
+    "Analyze document": {
+      "main": [[]]
+    },
+    "AI Agent": {
+      "main": [[{ "node": "Code in JavaScript1", "type": "main", "index": 0 }]]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [[{ "node": "AI Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Code in JavaScript1": {
+      "main": [[{ "node": "check+set", "type": "main", "index": 0 }]]
+    },
+    "check+set": {
+      "main": [[{ "node": "end", "type": "main", "index": 0 }]]
+    }
+  }
+}

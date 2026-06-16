@@ -1,0 +1,13 @@
+# NOTE: .mcp.json and settings.local.json ARE committed here, but with
+# credentials stripped (N8N_API_KEY replaced by a placeholder). If you put a
+# real key into .mcp.json locally, DO NOT commit it — re-add it to this file.
+
+# Build artifacts (rendered from docs/*.md — regenerate with the basetis-pdf skill)
+docs/build/
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

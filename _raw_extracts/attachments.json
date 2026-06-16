@@ -1,0 +1,380 @@
+{
+  "id": "5e7hycwNYIIxSzKO",
+  "name": "bonificaciones.attachments(user,month)",
+  "active": true,
+  "isArchived": true,
+  "updatedAt": "2025-11-16T15:07:42.000Z",
+  "createdAt": "2025-11-13T10:22:39.390Z",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "id": "c568182c-5306-4102-8139-c6badab11175",
+      "name": "exec",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [-432, -64],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            { "name": "user_id", "type": "number" },
+            { "name": "month", "type": "number" }
+          ]
+        }
+      },
+      "credentials": []
+    },
+    {
+      "id": "fa47244e-078c-4e86-b5d6-0d7381e1a4bb",
+      "name": "check month",
+      "type": "n8n-nodes-base.if",
+      "position": [-208, -64],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "7b6c775b-1401-4523-ba93-ddf235c1da05",
+              "leftValue": "={{ $json.month }}",
+              "rightValue": 1,
+              "operator": { "type": "number", "operation": "gte" }
+            },
+            {
+              "id": "445bc920-2754-49f1-8179-3f2779e118f9",
+              "leftValue": "={{ $json.month }}",
+              "rightValue": 12,
+              "operator": { "type": "number", "operation": "lte" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "9a0a0b75-8c16-4cc5-b3d5-94a2b47c6d9e",
+      "name": "Stop and Error",
+      "type": "n8n-nodes-base.stopAndError",
+      "position": [16, 32],
+      "parameters": {
+        "errorMessage": "Bad input (month)"
+      },
+      "credentials": []
+    },
+    {
+      "id": "04d9da12-6f3b-4491-be47-fdf609d5f9a6",
+      "name": "employee",
+      "type": "n8n-nodes-base.odoo",
+      "position": [16, -160],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "notes": "get all user ids",
+      "parameters": {
+        "resource": "custom",
+        "customResource": "hr.employee",
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "fieldsList": ["id", "work_email", "display_name"]
+        },
+        "filterRequest": {
+          "filter": [
+            { "fieldName": "=benefits_ss.id", "operator": "=equal", "value": "2" },
+            { "fieldName": "active", "value": "true" },
+            { "fieldName": "id", "value": "={{ $json.user_id }}" }
+          ]
+        }
+      },
+      "credentials": ["odooApi"]
+    },
+    {
+      "id": "94eba816-8e02-4419-9de4-d1bb31cbec55",
+      "name": "month-range",
+      "type": "n8n-nodes-base.code",
+      "position": [240, -160],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "let year = $today.year;\nlet month = $(\"exec\").item.json.month;\nlet from = DateTime.local(year, month, 1);\nlet to = from.endOf(\"month\");\n$input.item.json.from = from.toISODate();\n$input.item.json.to = to.toISODate();\nreturn $input.item;"
+      },
+      "credentials": []
+    },
+    {
+      "id": "db25c5d5-5f4a-4e83-975b-1d8dd70da611",
+      "name": "timesheets",
+      "type": "n8n-nodes-base.odoo",
+      "position": [464, -160],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "notes": "get user's timesheet (monthly)",
+      "parameters": {
+        "resource": "custom",
+        "customResource": "hr_timesheet.sheet",
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "fieldsList": ["id"]
+        },
+        "filterRequest": {
+          "filter": [
+            { "fieldName": "employee_id", "value": "={{ $('employee').item.json.id }}" },
+            { "fieldName": "date_start", "operator": "greaterOrEqual", "value": "={{ $(\"month-range\").item.json.from }}" },
+            { "fieldName": "date_start", "operator": "lesserThen", "value": "={{ $(\"month-range\").item.json.to }}" }
+          ]
+        }
+      },
+      "credentials": ["odooApi"]
+    },
+    {
+      "id": "3e35c82b-1a2b-4c3d-8e9f-0a1b2c3d4e5f",
+      "name": "attachment",
+      "type": "n8n-nodes-base.odoo",
+      "position": [1584, -256],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "notes": "get timesheet's attachments",
+      "parameters": {
+        "resource": "custom",
+        "customResource": "ir.attachment",
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "fieldsList": ["id", "local_url", "mimetype", "name", "datas", "type", "create_date"]
+        },
+        "filterRequest": {
+          "filter": [
+            { "fieldName": "res_id", "value": "={{ $('timesheets').item.json.id }}" },
+            { "fieldName": "res_model", "value": "hr_timesheet.sheet" }
+          ]
+        }
+      },
+      "credentials": ["odooApi"]
+    },
+    {
+      "id": "086a0aaf-1b2c-4d3e-9f0a-1b2c3d4e5f6a",
+      "name": "timesheet lines",
+      "type": "n8n-nodes-base.odoo",
+      "position": [688, -64],
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "notes": "get user timesheet's lines (monthly)",
+      "parameters": {
+        "resource": "custom",
+        "customResource": "hr_timesheet.sheet.line",
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {
+          "fieldsList": ["account_id"]
+        },
+        "filterRequest": {
+          "filter": [
+            { "fieldName": "sheet_id", "value": "={{ $('timesheets').item.json.id }}" }
+          ]
+        }
+      },
+      "credentials": ["odooApi"]
+    },
+    {
+      "id": "ab93d435-2c3d-4e5f-0a1b-2c3d4e5f6a7b",
+      "name": "remove duplicates",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "position": [912, -64],
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "account_id[0]",
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "0af6492e-3d4e-5f6a-1b2c-3d4e5f6a7b8c",
+      "name": "code name",
+      "type": "n8n-nodes-base.set",
+      "position": [1136, -64],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0918eeb7-1bce-4dbf-838e-d07bfda0a1e0",
+              "name": "code",
+              "value": "={{ /^\\[(B[\\w-]+)\\]\\W+(.*)/.exec($json.account_id[1].trim())[1] }}",
+              "type": "string"
+            },
+            {
+              "id": "85cf0279-bcaf-429e-a544-366c0b075ffc",
+              "name": "name",
+              "value": "={{ /^\\[(B[\\w-]+)\\]\\W+(.*)/.exec($json.account_id[1].trim())[2] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "5bd084fb-4e5f-6a7b-2c3d-4e5f6a7b8c9d",
+      "name": "filter CAs",
+      "type": "n8n-nodes-base.filter",
+      "position": [1360, -64],
+      "alwaysOutputData": true,
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "cb8a01b1-3acc-4926-be3f-5b8164813741",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": "B-LEAV-",
+              "operator": { "type": "string", "operation": "notStartsWith" }
+            },
+            {
+              "id": "31963ab5-c802-4679-b5f3-8d8ec114ea4b",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": "B-2OPE-",
+              "operator": { "type": "string", "operation": "notEquals" }
+            },
+            {
+              "id": "cb53ac13-031a-42c7-835f-eb09074239d8",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": "B-1PPL-",
+              "operator": { "type": "string", "operation": "notStartsWith" }
+            },
+            {
+              "id": "fea51c5a-be73-4b8a-b36d-0b91a5d844bc",
+              "leftValue": "={{ $json.code }}",
+              "rightValue": "B-TEAM-",
+              "operator": { "type": "string", "operation": "notStartsWith" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "3f6113c6-5f6a-7b8c-3d4e-5f6a7b8c9d0e",
+      "name": "aggregate-accounts",
+      "type": "n8n-nodes-base.aggregate",
+      "position": [1584, -64],
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "accounts",
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "458fcf08-aa81-4838-8594-d14a4d6287ad",
+      "name": "accounts-user",
+      "type": "n8n-nodes-base.set",
+      "position": [1808, -64],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "36f067d1-5166-4927-b940-428f4d053034",
+              "name": "user.accounts",
+              "value": "={{ $json.accounts }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "84b24e01-9a46-41a6-9346-c608cb4f5a45",
+      "name": "attachments-user",
+      "type": "n8n-nodes-base.set",
+      "position": [1808, -256],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d2a99750-b27a-49c6-a1fc-c32c6fd98d87",
+              "name": "attachment",
+              "value": "={{ $(\"attachment\").item.json }}",
+              "type": "object"
+            },
+            {
+              "id": "e001286c-4d2a-4a0d-a2d5-e3d0cc2cc0ce",
+              "name": "user",
+              "value": "={{ $(\"employee\").item.json }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": []
+    },
+    {
+      "id": "56bb9c48-50e6-456f-8f09-4bfb097b6c7a",
+      "name": "merge",
+      "type": "n8n-nodes-base.merge",
+      "position": [2032, -160],
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "credentials": []
+    }
+  ],
+  "connections": {
+    "exec": {
+      "main": [[{ "node": "check month", "type": "main", "index": 0 }]]
+    },
+    "check month": {
+      "main": [
+        [{ "node": "employee", "type": "main", "index": 0 }],
+        [{ "node": "Stop and Error", "type": "main", "index": 0 }]
+      ]
+    },
+    "employee": {
+      "main": [[{ "node": "month-range", "type": "main", "index": 0 }]]
+    },
+    "month-range": {
+      "main": [[{ "node": "timesheets", "type": "main", "index": 0 }]]
+    },
+    "timesheets": {
+      "main": [
+        [
+          { "node": "attachment", "type": "main", "index": 0 },
+          { "node": "timesheet lines", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "attachment": {
+      "main": [[{ "node": "attachments-user", "type": "main", "index": 0 }]]
+    },
+    "timesheet lines": {
+      "main": [[{ "node": "remove duplicates", "type": "main", "index": 0 }]]
+    },
+    "remove duplicates": {
+      "main": [[{ "node": "code name", "type": "main", "index": 0 }]]
+    },
+    "code name": {
+      "main": [[{ "node": "filter CAs", "type": "main", "index": 0 }]]
+    },
+    "filter CAs": {
+      "main": [[{ "node": "aggregate-accounts", "type": "main", "index": 0 }]]
+    },
+    "aggregate-accounts": {
+      "main": [[{ "node": "accounts-user", "type": "main", "index": 0 }]]
+    },
+    "accounts-user": {
+      "main": [[{ "node": "merge", "type": "main", "index": 1 }]]
+    },
+    "attachments-user": {
+      "main": [[{ "node": "merge", "type": "main", "index": 0 }]]
+    }
+  }
+}

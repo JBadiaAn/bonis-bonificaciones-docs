@@ -1,0 +1,404 @@
+{
+  "_extract_meta": {
+    "extracted_at": "2026-06-10T15:52:02Z",
+    "versionId": "3bd32576-0b8b-4dfe-aa72-d64aeb809e3b",
+    "note": "Regenerated from flows1 public API after the full 2026-06-10 fix batch.",
+    "changes_since_last_extract": [
+      "upload file data expression: && $json.data guard — edit-error items fall back to original attachment.datas instead of crashing upload with Received null.",
+      "employee filter: benefits_ss.id in [2, 41, 42, 43, 44] (was = 2).",
+      "has timesheet? [filter] inserted between timesheets and its two consumers (attachment, timesheet lines): drops the empty {} item that timesheets (alwaysOutputData) emits when the employee has no timesheet for the month. Without it, downstream Odoo queries ran with id=undefined (unbounded result sets) and crashed with Maximum call stack size exceeded. Employee without timesheet = clean no-op."
+    ]
+  },
+  "id": "fjdl00exMzxV0olZ",
+  "name": "bonificaciones.run(user,month)",
+  "active": true,
+  "updatedAt": "2026-06-10T14:02:54.929Z",
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true,
+    "binaryMode": "separate"
+  },
+  "node_summary": [
+    {
+      "id": "3a540b33-9d7b-4aae-b574-2f84eb0db3f3",
+      "name": "exec",
+      "type": "n8n-nodes-base.executeWorkflowTrigger"
+    },
+    {
+      "id": "adb877a4-9e6f-4f41-9ce6-cd6c5805b437",
+      "name": "employee",
+      "type": "n8n-nodes-base.odoo"
+    },
+    {
+      "id": "837fdc62-5480-48e3-a771-a2e7f6654cf7",
+      "name": "check month",
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "id": "26f89dd0-863d-42f4-94ea-23e673c6f581",
+      "name": "timesheets",
+      "type": "n8n-nodes-base.odoo"
+    },
+    {
+      "id": "db3fd2ae-7aea-4b20-8c75-8bb53fbaf157",
+      "name": "timesheet lines",
+      "type": "n8n-nodes-base.odoo"
+    },
+    {
+      "id": "9b8c0e8c-ba92-4036-a188-bfb93567f127",
+      "name": "attachment",
+      "type": "n8n-nodes-base.odoo"
+    },
+    {
+      "id": "17f1ba4b-8b9b-4c42-a289-1afb8ef6dd12",
+      "name": "aggregate-accounts",
+      "type": "n8n-nodes-base.aggregate"
+    },
+    {
+      "id": "87cbc10e-4308-43cf-ac39-ea1722a92d6d",
+      "name": "remove duplicates",
+      "type": "n8n-nodes-base.removeDuplicates"
+    },
+    {
+      "id": "5c88753b-24e6-44ce-8fa7-9403160e62ac",
+      "name": "filter CAs",
+      "type": "n8n-nodes-base.filter"
+    },
+    {
+      "id": "e92cb8dd-96d7-48b6-ab0b-f6560c7d296e",
+      "name": "code name",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "348d4084-09ef-45a3-a37f-0dc3f849c53e",
+      "name": "month-range",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "id": "67cae278-2faf-489f-ab91-e336f0f078ec",
+      "name": "Stop and Error",
+      "type": "n8n-nodes-base.stopAndError"
+    },
+    {
+      "id": "08baf8f5-fcde-42db-a800-03bde9f1cca1",
+      "name": "employee-month",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "0c210b08-4f25-4986-be9a-f368d31c11f4",
+      "name": "set-attachment",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "ef51caa0-0c03-4dc8-8947-6daee9e7c07a",
+      "name": "set-user",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "a6783b31-7750-46c4-a1cc-edf3ea397c25",
+      "name": "set-user.accounts",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "8d92137f-65f2-4c5e-bf77-c0408207ab13",
+      "name": "merge attachment-accounts",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "b3de94d0-ec1b-4d83-b71b-bd304f1aa199",
+      "name": "merge user-attachments-accounts",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "c0f133ad-3852-4454-8939-dbc721b8314c",
+      "name": "analyze attachment",
+      "type": "n8n-nodes-base.executeWorkflow"
+    },
+    {
+      "id": "0c08d504-be9b-4b2d-9afb-2311168cd97f",
+      "name": "prev. check OK",
+      "type": "n8n-nodes-base.filter"
+    },
+    {
+      "id": "b15e57a7-1aff-4eee-a26c-173970952e52",
+      "name": "get rows",
+      "type": "n8n-nodes-base.dataTable"
+    },
+    {
+      "id": "2703555d-a2f8-4248-a7a9-a8e72ad06c4b",
+      "name": "out-data",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "215354ab-5efd-44ea-a4e9-7a5621762218",
+      "name": "set-text",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "4efe718b-dcf3-43ec-a61c-df587e20fc60",
+      "name": "needs edit",
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "id": "3389a283-2289-4141-91d1-5f4ad2b0ef35",
+      "name": "end",
+      "type": "n8n-nodes-base.noOp"
+    },
+    {
+      "id": "7816f013-2e24-4134-9ba9-dc6373139bdc",
+      "name": "update",
+      "type": "n8n-nodes-base.dataTable"
+    },
+    {
+      "id": "a149f5d0-943a-4308-a5cb-ffe88cf862e7",
+      "name": "set out",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "id": "61cb47dc-f91a-48a0-932c-95becb77e8c8",
+      "name": "exec-data",
+      "type": "n8n-nodes-base.executionData"
+    },
+    {
+      "id": "0821087f-c997-40c2-b561-c91f49b0d3d5",
+      "name": "filter OK",
+      "type": "n8n-nodes-base.merge"
+    },
+    {
+      "id": "af336ad5-dc5b-446a-93ab-309c6aee7e2d",
+      "name": "edit file",
+      "type": "n8n-nodes-base.executeWorkflow"
+    },
+    {
+      "id": "e3314921-3f95-487b-8e5a-a83b289c5ceb",
+      "name": "upload file",
+      "type": "n8n-nodes-base.executeWorkflow"
+    },
+    {
+      "id": "d9caeae8-847d-4616-abcc-57b7ab79c853",
+      "name": "has timesheet?",
+      "type": "n8n-nodes-base.filter"
+    }
+  ],
+  "key_connections": {
+    "timesheets": {
+      "main": [
+        [
+          {
+            "node": "has timesheet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "has timesheet?": {
+      "main": [
+        [
+          {
+            "node": "attachment",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "timesheet lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "needs edit": {
+      "main": [
+        [
+          {
+            "node": "set-text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "out-data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "set-text": {
+      "main": [
+        [
+          {
+            "node": "edit file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "edit file": {
+      "main": [
+        [
+          {
+            "node": "upload file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "out-data": {
+      "main": [
+        [
+          {
+            "node": "upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "upload file": {
+      "main": [
+        [
+          {
+            "node": "update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "filter OK": {
+      "main": [
+        [
+          {
+            "node": "analyze attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get rows": {
+      "main": [
+        [
+          {
+            "node": "prev. check OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prev. check OK": {
+      "main": [
+        [
+          {
+            "node": "filter OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "key_node_parameters": {
+    "employee.filter": [
+      {
+        "fieldName": "=benefits_ss.id",
+        "operator": "in",
+        "value": "={{ [2, 41, 42, 43, 44] }}"
+      },
+      {
+        "fieldName": "active",
+        "value": "true"
+      },
+      {
+        "fieldName": "id",
+        "value": "={{ $json.user_id }}"
+      }
+    ],
+    "has timesheet?.condition": [
+      {
+        "id": "ht-1",
+        "leftValue": "={{ $json.id }}",
+        "rightValue": "",
+        "operator": {
+          "type": "string",
+          "operation": "notEmpty",
+          "singleValue": true
+        }
+      }
+    ],
+    "prev. check OK.condition": [
+      {
+        "id": "7536d877-7068-4d47-8706-77a99d473feb",
+        "leftValue": "={{ $json.status }}",
+        "rightValue": true,
+        "operator": {
+          "type": "boolean",
+          "operation": "notEquals"
+        }
+      }
+    ],
+    "needs edit.condition": [
+      {
+        "id": "b7eb0946-cc74-47d9-ac0b-586799d13aa9",
+        "leftValue": "={{ $json.missing }}",
+        "rightValue": "true",
+        "operator": {
+          "type": "boolean",
+          "operation": "true",
+          "singleValue": true
+        }
+      },
+      {
+        "id": "1863a73a-210d-47d9-bf56-ed0c2cd3a2ab",
+        "leftValue": "={{ $json.status }}",
+        "rightValue": "",
+        "operator": {
+          "type": "boolean",
+          "operation": "true",
+          "singleValue": true
+        }
+      }
+    ],
+    "set-text.text": "={{ $('filter OK').item.json.user.display_name }} ({{ $json.date.value_found }}) {{ $json.project_ca.value }}: {{ $('set-user.accounts').item.json.user.accounts.find((item) => item.code == $json.project_ca.value).name }}",
+    "edit file.workflowInputs": {
+      "text": "={{ $json.text }}",
+      "data": "={{ $('filter OK').item.json.attachment.datas }}",
+      "mimetype": "={{ $('filter OK').item.json.attachment.mimetype }}",
+      "filename": "={{ $json.status \n   ? $json.date.value + '--' + $json.name.value + '--' + $json.project_ca.value + '--OK--' + $('filter OK').item.json.attachment.id \n   : $('filter OK').item.json.year + '-' + $('filter OK').item.json.month + '--' + $json.name.value + '--KO--' + $('filter OK').item.json.attachment.id }}"
+    },
+    "upload file.workflowInputs": {
+      "filename": "={{ $('analyze attachment').item.json.status \n   ? $('analyze attachment').item.json.date.value + '--' + $('analyze attachment').item.json.name.value + '--' + $('analyze attachment').item.json.project_ca.value + '--OK--' + $('filter OK').item.json.attachment_id \n   : $('filter OK').item.json.user.year + '-' + $('filter OK').item.json.user.month + '--' + $('filter OK').item.json.user.display_name + '--KO--' + $('filter OK').item.json.attachment.id }}",
+      "data": "={{ ($('analyze attachment').item.json.missing && $('analyze attachment').item.json.status && $json.data) ? $json.data : $('filter OK').item.json.attachment.datas }}",
+      "path": "={{ $('filter OK').item.json.user.year }}/{{ $('filter OK').item.json.user.month }}/{{ $('filter OK').item.json.user.display_name }}"
+    },
+    "update.columns": {
+      "status": "={{ $('analyze attachment').item.json.status }}",
+      "attachment_id": "={{ $('filter OK').item.json.attachment.id }}",
+      "user_id": "={{ $('filter OK').item.json.user.id }}  ",
+      "notification_date": "={{ $now }}",
+      "year": "={{ $('filter OK').item.json.user.year }}",
+      "month": "={{ $('filter OK').item.json.user.month }}",
+      "ko_reason": "={{ $('analyze attachment').item.json.ko_reason }}",
+      "work_email": "={{ $('filter OK').item.json.user.work_email }}",
+      "filename": "={{ $json.originalFilename }}",
+      "drive_url": "={{ $json.webViewLink }}"
+    }
+  },
+  "credentials_referenced": {
+    "odooApi": "ieMSoXbrnEcYpgHm"
+  }
+}
